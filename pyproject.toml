@@ -1,6 +1,6 @@
 [project]
 name = "financial-agent"
-version = "0.1.1"
+version = "0.1.2"
 description = "Potasman bilingual personal and household assistant"
 readme = "README.md"
 requires-python = ">=3.13"
