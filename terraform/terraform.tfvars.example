@@ -1,0 +1,11 @@
+project = "your-gcp-project-id"
+billing = "YOUR-BILLING-ACCOUNT-ID"
+email = "owner@example.org"
+region = "europe-west1"
+budget_currency = "USD"
+budget_units = 10
+image_tag = "initial"
+operations_email = "alerts@example.org"
+iap = false
+multi_user_enabled = false
+release = null

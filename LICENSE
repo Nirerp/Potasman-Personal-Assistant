@@ -1,0 +1,49 @@
+Potasman Personal Assistant Community License v1.0
+Copyright 2026 Nirerp and contributors
+
+1. Grant. Subject to this license, each copyright holder grants you a
+worldwide, royalty-free, nonexclusive license to use, copy, study, modify,
+run and redistribute the covered software and its documentation, including
+modified versions, for noncommercial purposes within the limits below.
+
+2. Operator and user limit. An operator is the person or organization
+controlling a deployment. Deployments under common control, including
+those operated on another's behalf, count together. At any one time an
+operator may enable access for at most 50 distinct people across all its
+deployments, including the operator and administrators who have access.
+Count each person once regardless of accounts or installations. Exclude
+suspended people only while they have no access. Do not divide a service
+among operators or instances to evade the limit. Recipients who run
+independent deployments are responsible for their own compliance.
+
+3. Noncommercial use. Use for commercial advantage or monetary compensation,
+including resale, paid hosting, commercial consulting using the software
+and internal use in a for-profit business, requires prior written permission,
+even for one user. Free personal, educational and community use is permitted
+when it serves no commercial purpose and meets the user limit.
+
+4. Exceptions. Before enabling a 51st person or undertaking commercial use,
+request permission via the licensing issue template at
+https://github.com/Nirerp/Potasman-Personal-Assistant/issues/new/choose.
+An issue, silence or an accepted contribution does not grant permission.
+An exception requires express written approval from Nirerp identifying
+the operator, scope and any conditions, and any additional permissions
+needed from other rights holders. No automatic usage reporting is required.
+
+5. Redistribution. Include this license, copyright notices and attribution
+with every copy or substantial portion. Mark modifications prominently.
+Distribute covered modifications under these same terms. Do not impose
+additional restrictions on these rights. Third-party works remain under
+their respective licenses. This license grants no trademark rights or
+endorsement. Other rights are reserved.
+
+6. Termination. Rights under this license terminate automatically on breach.
+Stop using and distributing the software unless the relevant rights holders
+reinstate those rights in writing. Rights of compliant downstream recipients
+are unaffected.
+
+7. Disclaimer. To the extent permitted by law, the software is supplied
+"AS IS", without warranty of any kind, including merchantability, fitness
+for a particular purpose and noninfringement. No contributor or copyright
+holder is liable for any claim, damage or other liability arising from the
+software or its use, whether in contract, tort or otherwise.

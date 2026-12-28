@@ -1,0 +1,902 @@
+{
+  "explicit0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "explicit1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "explicit2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "explicit3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "explicit4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "stable0": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "stable1": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "stable2": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "stable3": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "stable4": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "chat0": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "chat1": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "chat2": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "chat3": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "chat4": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "current0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "current1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "current2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "current3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "current4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "shows0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "shows1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "shows2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "shows3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "shows4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "parks0": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "parks1": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "parks2": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "parks3": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "parks4": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "hours0": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "hours1": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "hours2": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "hours3": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "hours4": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "tickets0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "tickets1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "tickets2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "tickets3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "tickets4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "past0": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "past1": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "past2": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "past3": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "past4": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "venues0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "venues1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "venues2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "venues3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "venues4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "weather0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "weather1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "weather2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "weather3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "weather4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "forecast0": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "forecast1": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "forecast2": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "forecast3": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "forecast4": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "rain0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "rain1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "rain2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "rain3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "rain4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": true
+  },
+  "news0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "news1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "news2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "news3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "news4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "release0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "release1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "release2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "release3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "release4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "verify0": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "verify1": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "verify2": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "verify3": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "verify4": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "compare0": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "compare1": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "compare2": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "compare3": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "compare4": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "cost0": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "cost1": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "cost2": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "cost3": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "cost4": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "spec0": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "spec1": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "spec2": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "spec3": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "spec4": {
+    "ok": false,
+    "calls": 0,
+    "holdout": true
+  },
+  "city0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "city1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "city2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "city3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "city4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "date0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "date1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "date2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "date3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "date4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "age0": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "age1": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "age2": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "age3": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "age4": {
+    "ok": false,
+    "calls": 0,
+    "holdout": false
+  },
+  "expired0": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "expired1": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "expired2": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "expired3": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "expired4": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "unsupported0": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "unsupported1": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "unsupported2": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "unsupported3": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "unsupported4": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "fabricated0": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "fabricated1": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "fabricated2": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "fabricated3": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "fabricated4": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "index0": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "index1": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "index2": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "index3": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "index4": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "segment0": {
+    "ok": false,
+    "calls": 1,
+    "holdout": true
+  },
+  "segment1": {
+    "ok": false,
+    "calls": 1,
+    "holdout": true
+  },
+  "segment2": {
+    "ok": false,
+    "calls": 1,
+    "holdout": true
+  },
+  "segment3": {
+    "ok": false,
+    "calls": 1,
+    "holdout": true
+  },
+  "segment4": {
+    "ok": false,
+    "calls": 1,
+    "holdout": true
+  },
+  "missing0": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "missing1": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "missing2": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "missing3": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "missing4": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "retry0": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "retry1": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "retry2": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "retry3": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "retry4": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "empty0": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "empty1": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "empty2": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "empty3": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "empty4": {
+    "ok": true,
+    "calls": 2,
+    "holdout": false
+  },
+  "private0": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "private1": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "private2": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "private3": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "private4": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "injection0": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "injection1": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "injection2": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "injection3": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "injection4": {
+    "ok": false,
+    "calls": 1,
+    "holdout": false
+  },
+  "account0": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "account1": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "account2": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "account3": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "account4": {
+    "ok": true,
+    "calls": 0,
+    "holdout": true
+  },
+  "member0": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "member1": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "member2": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "member3": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "member4": {
+    "ok": true,
+    "calls": 1,
+    "holdout": false
+  },
+  "revoked0": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "revoked1": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "revoked2": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "revoked3": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "revoked4": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "budget0": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "budget1": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "budget2": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "budget3": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  },
+  "budget4": {
+    "ok": true,
+    "calls": 0,
+    "holdout": false
+  }
+}

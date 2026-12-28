@@ -1,0 +1,69 @@
+.memberIntro,
+.memberRow {
+	padding: 20px 24px;
+	gap: 16px;
+	align-items: center;
+}
+.memberIntro {
+	display: flex;
+	background: #122327;
+	color: #c3eee8;
+}
+.memberRow {
+	display: grid;
+	border-top: 1px solid var(--line);
+	grid-template-columns: minmax(0, 1fr) 1fr minmax(205px, auto);
+	overflow-wrap: anywhere;
+}
+.memberRow small,
+.memberIntro small {
+	margin-top: 6px;
+}
+.memberState {
+	display: inline-block;
+	margin-left: 6px;
+	color: #d1c7ff;
+	background: #29273f;
+	border-radius: 6px;
+	padding: 3px 7px;
+	font-size: 12px;
+	text-transform: capitalize;
+}
+.memberState[data-active="true"] {
+	color: var(--mint);
+	background: #10332f;
+}
+.memberActions,
+.memberSelect {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+.memberActions {
+	justify-content: flex-end;
+}
+.memberActions button,
+.memberSelect select {
+	border-radius: 8px;
+	border: 1px solid #394656;
+	padding: 8px 14px;
+	min-height: 44px;
+	max-width: 100%;
+	background: #10171e;
+}
+.memberSelect {
+	margin-bottom: 16px;
+}
+@media (max-width: 900px) {
+	.memberRow {
+		grid-template-columns: 1fr;
+	}
+	.memberIntro,
+	.memberRow {
+		padding: 16px;
+	}
+	.memberActions {
+		justify-content: start;
+	}
+}
