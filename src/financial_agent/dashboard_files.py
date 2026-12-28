@@ -68,6 +68,12 @@ def router(store: Callable[[], Store], upload: Callable) -> APIRouter:
         job = store().get("events/" + ident, {})
         if job.get("type") not in ("report", "statement"):
             raise HTTPException(404)
+        if (
+            job["type"] == "statement"
+            and job["status"] == "review"
+            and job.get("error") == statements.StatementConflict.__name__
+        ):
+            return {"status": "review", "reason": "statement_conflict"}
         return {"status": job["status"]}
 
     def inputs(
@@ -98,6 +104,10 @@ def router(store: Callable[[], Store], upload: Callable) -> APIRouter:
         net = sum(r["amount"] for r in rows)
         if total is not None and total != net:
             raise HTTPException(422, "Control total mismatch")
+        try:
+            statements.check_statement(store(), rows, provider, period, ALIAS)
+        except statements.StatementConflict as exc:
+            raise HTTPException(409, "statement_conflict") from exc
         store().put("previews/" + digest, {"expires": time.time() + 900})
         return dict(key=digest, total=net, count=len(rows))
 

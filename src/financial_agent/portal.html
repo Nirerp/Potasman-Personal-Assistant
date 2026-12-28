@@ -26,7 +26,13 @@ for(const id of ['report','upload'])$(id).onsubmit=async e=>{
  const x=await res.json();
  for(let i=0;i<40;i++){
  const check=await (await fetch('/v1/sync-status')).json();
- if(check.failed.includes(x.id))throw Error();
+ if(check.failed.includes(x.id)){
+ if(!r){
+ const job=await (await fetch('/v1/dashboard/jobs/'+x.id)).json();
+ if(job.reason==='statement_conflict'){
+ out.textContent='כבר נקלט דף אחר מאותו מקור לחודש החיוב הזה. הדף הקיים נשאר ללא שינוי. בדקו את הקובץ ואת חודש החיוב.';return}
+ }
+ throw Error()}
  if(check.reports.includes(x.id)){
  out.textContent='הדוח מוכן להורדה למטה';$('chart').innerHTML='<img alt="הוצאות לפי קטגוריה" src="/v1/reports/'+x.id+'?format=png">';await refresh();return}
  await new Promise(resolve=>setTimeout(resolve,1500))}

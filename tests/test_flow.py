@@ -546,3 +546,31 @@ def test_owner_finance_telegram_controls(context, monkeypatch):
     assert active(db)[0]["category"] == "fuel" and not db.all("rules")
     assert update(3, "/fin ok " + token).json()["status"] == "done"
     assert not db.all("rules")
+
+
+def test_conflicting_statement_preview_and_late_job(context):
+    client, db = context
+    data = dict(provider="isracard", period="2026-01")
+
+    def post(path, merchant, **fields):
+        rows = f"date,merchant,amount\n2026-01-02,{merchant},12\n"
+        return client.post(
+            "/v1/" + path,
+            data={**data, **fields},
+            files={"file": ("demo.csv", rows.encode())},
+        )
+
+    # A different import completes between preview and confirmation.
+    preview = post("dashboard/preview", "Market").json()
+    assert post("statements", "Fuel").json()["status"] == "done"
+    before = db.all("transactions")
+    late = post("dashboard/confirm", "Market", key=preview["key"]).json()
+    job = client.get("/v1/dashboard/jobs/" + late["id"]).json()
+    assert job == {"status": "review", "reason": "statement_conflict"}
+    conflict = post("dashboard/preview", "Market")
+    assert conflict.status_code == 409
+    assert conflict.json()["detail"] == "statement_conflict"
+    assert post("dashboard/preview", "Fuel").status_code == 200
+    assert post("statements", "Fuel").json()["status"] == "done"
+    assert post("dashboard/preview", "Market", control="13").status_code == 422
+    assert db.all("transactions") == before and len(before) == 1
