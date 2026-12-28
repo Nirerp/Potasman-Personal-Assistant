@@ -4,6 +4,7 @@ import re
 import zipfile
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from functools import partial
 
 from . import observe
 from .ledger import active, ingest, norm
@@ -168,6 +169,19 @@ def day(v):
     raise ValueError
 
 
+_TOTAL = re.compile(r"^(?:סה כ|סהכ|סך הכל|סך הכול|total|subtotal)(?: |$)")
+
+
+def _cell(cells, columns, *keys):
+    for name in keys:
+        index = columns.get(name)
+        if index is not None and index < len(cells):
+            value = cells[index]
+            if value is not None and str(value).strip():
+                return value
+    return None
+
+
 def _transaction(get, where, raw_date, provider, period, alias, preview):
     raw_billing = get("billing", "תאריך חיוב", "מועד חיוב")
     fallback = False
@@ -299,24 +313,10 @@ def parse(data, ext, provider, period, alias, *, issues=None):
             if not cols:
                 continue
 
-            def get(*keys):
-                for k in keys:
-                    if k in cols and cols[k] < len(cells):
-                        x = cells[cols[k]]
-                        if x is not None and str(x).strip():
-                            return x
-                return None
-
+            get = partial(_cell, cells, cols)
             raw_date = get(*DATES)
-            if any(
-                re.match(r"^(?:סה כ|סהכ|סך הכל|סך הכול|total|subtotal)(?: |$)", n)
-                for n in names
-            ) and (
-                raw_date is None
-                or re.match(
-                    r"^(?:סה כ|סהכ|סך הכל|סך הכול|total|subtotal)(?: |$)",
-                    heading(raw_date),
-                )
+            if any(_TOTAL.match(n) for n in names) and (
+                raw_date is None or _TOTAL.match(heading(raw_date))
             ):
                 continue
             try:

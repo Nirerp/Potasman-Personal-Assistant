@@ -24,7 +24,7 @@ ROOT = Path("eval-results")
 
 
 def replay(db, case, mode):
-    group, i, n, held, q, day = case
+    group, i, n, _, q, day = case
     db.put("system/calendar_agent", dict(mode=mode))
     db.put("context/calendar_hours", dict(hours=["09:00", "17:00"]))
     db.put(

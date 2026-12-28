@@ -133,7 +133,7 @@ def test_workdays(clock):
         "Every weekday at 9 AM remind me to call",
         "תזכיר לי כל יום עבודה בשעה 09:00 להתקשר",
     ]:
-        text, due, rule, clock_time = s.parse(q, t)
+        text, due, rule, _ = s.parse(q, t)
         assert rule == "workdays" and datetime.fromtimestamp(due, s.ZONE).weekday() == 6
         assert "remind" not in text
     api.submit(
