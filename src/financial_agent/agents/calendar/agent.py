@@ -12,6 +12,7 @@ from ... import google_intent, identity, observe
 from ... import google_link as g
 from ... import workspace as w
 from ...store import Store
+from .. import owner_mode
 from ..contracts import AgentResult, ExecutionContext
 from ..registry import CALENDAR, REGISTRY
 from .context import project
@@ -39,14 +40,7 @@ class CalendarPlan(w.Plan):
 
 
 def mode(db: Store) -> str:
-    if db.owner != identity.OWNER or db.context is not None:
-        return "legacy"
-    try:
-        value = db.get("system/calendar_agent", {}).get("mode")
-    except Exception:
-        observe.emit("supervisor.route", "fallback", rollout="legacy")
-        return "legacy"
-    return value if value in ("reads", "full") else "legacy"
+    return owner_mode(db, "calendar")
 
 
 def planner(q: str, ctx: dict, rollout: str) -> str:

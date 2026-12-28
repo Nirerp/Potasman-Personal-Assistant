@@ -2,8 +2,9 @@
 
 from typing import Literal
 
-from ... import identity, observe
+from ... import observe
 from ...store import Store
+from .. import owner_mode
 from ..contracts import Contract, ExecutionContext
 from ..registry import FINANCE, REGISTRY
 
@@ -25,14 +26,7 @@ class Query(Contract):
 
 
 def mode(db: Store) -> str:
-    if db.owner != identity.OWNER or db.context is not None:
-        return "legacy"
-    try:
-        configured = db.get("system/finance_agent", {}).get("mode")
-    except Exception:
-        observe.emit("supervisor.route", "fallback", rollout="legacy")
-        return "legacy"
-    return configured if configured in ("reads", "full") else "legacy"
+    return owner_mode(db, "finance")
 
 
 def _decision(action: str, rollout: str) -> Literal["read", "preview"]:

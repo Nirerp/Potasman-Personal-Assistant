@@ -58,3 +58,21 @@ def test_context_boundaries():
     assert route("summarize", mail, 0) == "gmail"
     assert route("from_mail", mail, 0) == "shared"
     assert route("open", mail, 2) == "shared"
+
+
+def test_owner_rollouts_are_independent_and_never_read_for_members(
+    tmp_path, monkeypatch
+):
+    from financial_agent.agents import finance
+    from financial_agent.agents.calendar import agent as calendar
+    from financial_agent.agents.gmail import agent as gmail
+
+    db = Store(tmp_path)
+    db.put("system/gmail_agent", {"mode": "full"})
+    db.put("system/calendar_agent", {"mode": "reads"})
+    db.put("system/finance_agent", {"mode": "unsupported"})
+    agents = (gmail, calendar, finance)
+    assert [agent.mode(db) for agent in agents] == ["full", "reads", "legacy"]
+    db.owner = "member"
+    monkeypatch.setattr(db, "get", lambda *_: pytest.fail("member read owner config"))
+    assert all(agent.mode(db) == "legacy" for agent in agents)

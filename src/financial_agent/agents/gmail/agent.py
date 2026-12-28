@@ -2,9 +2,10 @@
 
 import re
 
-from ... import google_intent, identity, observe
+from ... import google_intent, observe
 from ... import workspace as w
 from ...store import Store
+from .. import owner_mode
 from ..context import ContextBuilder
 from ..contracts import AgentRequest, AgentResult, ExecutionContext, Reference
 from ..registry import GMAIL
@@ -14,14 +15,7 @@ from .graph import graph
 
 
 def mode(db: Store) -> str:
-    if db.owner != identity.OWNER or db.context is not None:
-        return "legacy"
-    try:
-        value = db.get("system/gmail_agent", {}).get("mode")
-    except Exception:
-        observe.emit("supervisor.route", "fallback", rollout="legacy")
-        return "legacy"
-    return value if value in ("reads", "full") else "legacy"
+    return owner_mode(db, "gmail")
 
 
 def planner(request: str, ctx: dict, rollout: str) -> str:
