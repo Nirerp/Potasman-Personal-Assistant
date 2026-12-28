@@ -24,7 +24,7 @@ These are staged Telegram Saved Messages with fictional questions and replies. T
 
 - **Read and act on mail.** Ask “סכם לי את המייל האחרון”. Find messages, summarize them in another language and preview a reply. Google writes require a separate confirmation.
 - **Plan your day.** Check availability, review conflicts and schedule events. Use `/briefing now` for today or opt into a daily or Sunday–Thursday morning agenda with `/briefing`.
-- **Set reminders.** Try “תזכיר לי להתקשר לרופא בעוד שעתיים”. Times use Asia/Jerusalem. Explicit reminders can arrive overnight.
+- **Set reminders.** Try “תזכיר לי להתקשר לרופא בעוד שעתיים”. Times use Asia/Jerusalem. Requires household mode and [Workspace infrastructure](docs/deployment.md#7-google-workspace). Plain reminders need no linked account. Explicit reminders can arrive overnight.
 - **Understand expenses.** Reconcile transactions, review unknown merchants, track installments and refunds, set spending limits and receive Hebrew PDFs. The ledger calculates totals in integer agorot.
 - **Ask follow-ups.** Search public information with Google grounding. Change the city or date without repeating the question. Review citations before relying on current information.
 - **Explore files.** Reply to a spreadsheet with “please analyze this”. Inspect summaries and charts before importing financial data.
@@ -174,3 +174,5 @@ Planned work includes WhatsApp, weekly meeting briefings, a dedicated Conversati
 Fork → branch → pull request → automated checks → maintainer review. **Only Nirerp merges accepted changes.** Read [Contributing](CONTRIBUTING.md), [developer checks](docs/ci.md) and [Security](SECURITY.md).
 
 The [Community License](LICENSE) counts distinct enabled people across deployments under common control. [Request written permission](https://github.com/Nirerp/Potasman-Personal-Assistant/issues/new/choose) before any commercial use or enabling a 51st person. No license telemetry is required.
+
+See [third-party notices](THIRD_PARTY.md) for the sample report fonts and dependency information.

@@ -26,7 +26,7 @@ summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px}
 :focus-visible{outline:3px solid #a49aff;outline-offset:4px}
 code{display:block;background:#0b0f14;border-radius:8px;padding:12px;overflow-wrap:anywhere;user-select:all}
 </style>
-<main><header>NEXUS<small>Google · 2 / 2</small></header>
+<main><header>Potasman<small>Google · 2 / 2</small></header>
 <h1>Finish linking in Telegram</h1>
 <p>Review the Google account in your original chat. Only confirm if you started this request.</p>
 <p lang="he" dir="rtl">חזרו לשיחה המקורית בטלגרם ובדקו את החשבון. אשרו רק אם אתם התחלתם את החיבור.</p>

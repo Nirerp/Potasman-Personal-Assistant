@@ -23,3 +23,12 @@ frontend/src/*.test.ts
 # Google OAuth client exports
 **/gcp_data/
 **/client_secret*.json
+**/.env*
+**/*.tfstate*
+**/*.tfvars*
+**/*.tfplan*
+**/credentials*.json
+**/*service-account*.json
+**/*.key
+**/*.pem
+**/*.session*

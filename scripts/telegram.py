@@ -19,6 +19,24 @@ def save_pairing(path: Path, chat: str) -> None:
         json.dump({"telegram_chat": chat}, f)
 
 
+def create_bot_secrets(cloud, token: str, secret: str) -> None:
+    names = cloud("secrets", "list", "--format=value(name)").splitlines()
+    existing = {name.rsplit("/", 1)[-1] for name in names}
+    if existing.intersection({"telegram-secret", "telegram-token"}):
+        raise SystemExit(
+            "Telegram credentials already exist. See the pairing recovery guide."
+        )
+    for name, value in [("telegram-secret", secret), ("telegram-token", token)]:
+        cloud(
+            "secrets",
+            "create",
+            name,
+            "--replication-policy=automatic",
+            "--data-file=-",
+            data=value,
+        )
+
+
 def main(project):
     pairing = Path("terraform/owner.auto.tfvars.json")
     if pairing.exists():
@@ -69,19 +87,7 @@ def main(project):
         raise SystemExit("Private pairing failed. Run again.")
     chat = str(matches[0]["chat"]["id"])
     secret = secrets.token_hex(32)
-    existing = cloud("secrets", "list", "--format=value(name.basename())").splitlines()
-    for name, value in [("telegram-secret", secret), ("telegram-token", token)]:
-        if name in existing:
-            cloud("secrets", "versions", "add", name, "--data-file=-", data=value)
-        else:
-            cloud(
-                "secrets",
-                "create",
-                name,
-                "--replication-policy=automatic",
-                "--data-file=-",
-                data=value,
-            )
+    create_bot_secrets(cloud, token, secret)
     save_pairing(pairing, chat)
     env = dict(os.environ, TF_VAR_project=project)
     tf = ["terraform", "-chdir=terraform"]

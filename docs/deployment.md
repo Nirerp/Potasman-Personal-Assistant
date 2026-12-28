@@ -104,6 +104,8 @@ bash scripts/pair-telegram.sh
 
 The helper verifies the target against Terraform output, accepts the token without echoing it and checks for an existing webhook. Send its one-time command privately to the specified bot. The helper verifies the sender and chat match, stores the token and webhook secret in Secret Manager, and creates an ignored, owner-readable `terraform/owner.auto.tfvars.json`. Back it up securely. Review the interactive apply before accepting. The helper registers the API origin plus `/v1/webhooks/telegram` for messages and callbacks and drops pending updates on the new bot.
 
+**Pairing recovery.** Fresh pairing stops if either Telegram secret already exists. If setup was interrupted, check the project, existing secret versions, Terraform state and service references. Restore the owner file from your private backup and finish any pending apply after review. If the webhook is missing, register it through the Bot API with the existing secret and endpoint above from a trusted environment. If ownership is uncertain, use a fresh project and bot. Never delete existing credentials to bypass this check.
+
 Send `/start`, then `/help`. Check for a reply and successful delivery in the portal. A webhook HTTP 200 alone does not establish delivery. If setup stops after creating the owner file, inspect the state and webhook before restarting. Preserve owner identity. Do not overwrite an existing bot or rotate a working secret to test connectivity. For an exposed token, revoke it with BotFather, add a replacement secret version, redeploy the worker and verify webhook configuration privately.
 
 ## 6. Private dashboard
@@ -114,7 +116,7 @@ Set `iap=true`, repeat section 4's full plan and verify the portal enables IAP, 
 
 ## 7. Google Workspace
 
-This is optional. The dashboard login and assistant grant use separate clients. First complete pairing and IAP, then set `multi_user_enabled=true` and apply a reviewed plan. No member is added automatically.
+This is optional for basic chat and finance. Reminders require household mode and the Workspace encryption key supplied by the configured OAuth image. Plain reminders work without a linked account. Morning briefings require Calendar access. The dashboard login and assistant grant use separate clients. First complete pairing and IAP, then set `multi_user_enabled=true` and apply a reviewed plan. No member is added automatically.
 
 1. Create ignored `terraform/workspace.auto.tfvars.json` with the example below. Choose a globally unique **unused** project ID. Terraform creates a separate OAuth project. Your account needs project creation rights. Leave the callback image empty and repeat section 4. Check Gmail, Calendar and their MCP services, KMS, the request-log exclusion and the two empty secret containers. Ensure external sinks do not record callback URLs.
 2. In the **new OAuth project**, open Google Auth Platform. Configure Branding, External audience and test users. Under Data Access select `openid`, `email`, and the scopes under `https://www.googleapis.com/auth/` named `gmail.modify`, `calendar.events`, `calendar.calendarlist.readonly` and `calendar.events.freebusy`. Review [Google scope requirements](https://developers.google.com/workspace/gmail/api/auth/scopes) and [OAuth testing and token expiry](https://developers.google.com/identity/protocols/oauth2#expiration). Testing grants may expire after seven days. Restricted scopes can require verification and a security assessment. Check obligations before processing real mail.

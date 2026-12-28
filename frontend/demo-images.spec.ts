@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+declare const process: { env: { DEMO_IMAGES?: string } };
 
 test("render documentation with local synthetic data only", async ({ page }) => {
   test.skip(!process.env.DEMO_IMAGES, "Opt-in documentation capture");
