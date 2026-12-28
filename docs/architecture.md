@@ -6,21 +6,19 @@ LangGraph routes purchases, chat, attachments, statements and reports. The ledge
 
 The core services and optional OAuth callback share one image and dispatch by ROLE. A release must preserve the existing identities, service configuration and queue compatibility. Keep changes compatible with both the current and previous revision during rollout.
 
-Runtime skill prompts load on demand. Python controls the tool allowlist and request budgets.
+Runtime skill prompts load on demand. Python controls the tool allowlist and request budgets. Finance checks the caller’s scope and rollout before dispatch. Reads require a registered tool. Budget, category and merchant-rule changes require full mode and a preview. The shared executor handles confirmed changes.
 
 Free text uses bilingual chat. Inspect /memory, use /remember TEXT or /forget ID, /forget all then /forget confirm, /memory off or /memory on. Working context expires after a day. General preferences and summaries persist until erased. Deletion leaves the ledger, documents and Telegram copies intact.
 
 Intent routing classifies read-only requests in the worker. The model only receives filtered ambiguous questions. File identifiers, worksheet contents and commands are excluded from classification. A model result never authorizes an import.
 
-Ask what the assistant can do, or use /help or /capabilities. The bilingual catalog is rendered locally from enabled skills and usage limits. A question about weather support requires no live lookup.
+Ask what the assistant can do, or use `/help` or `/capabilities`. The bilingual catalog uses enabled skills and usage limits. Questions about support for weather or events stay local.
 
 Reply to a statement or add a caption like “please analyze this” or “נתח את הקובץ”. One unambiguous recent upload can be selected for 15 minutes. /memory off requires a direct reply or caption. A preview never imports transactions.
 
 General CSV, XLS and XLSX analysis uses the first populated row as headers. Choose a worksheet by name or number. Ask for an average by column, a comparison by quarter, a top ranking or a filter such as filter Region = North. Tables remain local to the worker and are downloaded again for each query. Files support up to 12 sheets, 100 columns and 200,000 cells in total, with up to 10,000 data rows per sheet. Capped chart output is labeled.
 
-For natural-language imports, request “save these transactions” and supply one provider and billing month such as Isracard 2026-01. Inspect the preview and confirm within five minutes. This requires a complete readable ILS statement and rechecks the downloaded file. Unverified control totals remain unverified. The original /import command still performs its explicit direct import.
-
-For capability checks, use /help or ask in English or Hebrew. Weather and events use search when available. An inquiry about supported features stays local. After an upload, ask for a preview, then a column average or a chart. Use a direct reply if several files are recent. Optional follow-up metadata expires with the original selection and is cleared by /forget all.
+For natural-language imports, request “save these transactions” and supply one provider and billing month such as Isracard 2026-01. Inspect the preview and confirm within five minutes. This requires a complete readable ILS statement and rechecks the downloaded file. Without a matching control total, coverage stays provisional. The original /import command still performs its explicit direct import.
 
 Production emits financial.v1 JSON on stdout. A random operation ID links submission and processing. Use stage, outcome, HTTP status, retry count and safe error fingerprints for diagnosis. Never interpolate request values or exception text. LOG_LEVEL defaults to INFO.
 

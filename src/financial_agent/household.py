@@ -116,17 +116,7 @@ def pending(db: Store, u: dict, action: str) -> None:
             + f" · {uid[:6]}\nCompare this code privately with the claimant before approval.",
             approval(uid, u["epoch"]),
         )
-        return send(
-            db,
-            (
-                "ממתינים לאישור מנהל · קוד לאימות"
-                if he
-                else "Waiting for owner approval · Verification code"
-            )
-            + " · "
-            + uid[:6],
-        )
-    if u["status"] == "pending":
+    if u["status"] in ("language", "pending"):
         return send(
             db,
             (
@@ -229,7 +219,12 @@ def administer(root: Store, action: str) -> bool:
         for ident, u in ids.registry(root).get("members", {}).items():
             if u.get("removal") == key(uid):
                 if verb == "keep":
-                    ids.edit(root, lambda d: d["members"][ident].pop("removal", None))
+                    ids.edit(
+                        root,
+                        lambda d, member=ident: d["members"][member].pop(
+                            "removal", None
+                        ),
+                    )
                     send(root, "Cancelled.")
                     return True
                 if membership.transition(root, ident, "remove " + uid, u["epoch"]):

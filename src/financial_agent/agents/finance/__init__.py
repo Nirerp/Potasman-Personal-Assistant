@@ -1,10 +1,10 @@
-"""Only typed task metadata enters the graph. Keep the ledger in the worker."""
+"""Authorize a typed finance request. Callers keep the ledger and execute tools."""
 
-from functools import lru_cache
-from typing import Literal, TypedDict
+from typing import Literal
 
-from ... import identity, observe
+from ... import observe
 from ...store import Store
+from .. import owner_mode
 from ..contracts import Contract, ExecutionContext
 from ..registry import FINANCE, REGISTRY
 
@@ -26,52 +26,19 @@ class Query(Contract):
 
 
 def mode(db: Store) -> str:
-    if db.owner != identity.OWNER or db.context is not None:
-        return "legacy"
-    try:
-        configured = db.get("system/finance_agent", {}).get("mode")
-    except Exception:
-        observe.emit("supervisor.route", "fallback", rollout="legacy")
-        return "legacy"
-    return configured if configured in ("reads", "full") else "legacy"
+    return owner_mode(db, "finance")
 
 
-class State(TypedDict):
-    query: Query
-    rollout: str
-
-    decision: Literal["read", "preview"]
-
-
-def validate(state: State) -> dict:
+def _decision(action: str, rollout: str) -> Literal["read", "preview"]:
     with observe.stage("finance.validate"):
-        action = state["query"].action
-        if state["rollout"] == "legacy":
+        if rollout not in ("reads", "full"):
             raise PermissionError("Inactive finance agent")
         if action in FINANCE.proposals:
-            if state["rollout"] != "full":
+            if rollout != "full":
                 raise PermissionError("Read only")
-        else:
-            REGISTRY.resolve("finance", action)
-    return {"query": state["query"]}
-
-
-@lru_cache(maxsize=1)
-def graph():
-    from langgraph.graph import END, START, StateGraph
-
-    builder = StateGraph(State)
-    builder.add_node("validate", validate)
-    builder.add_edge(START, "validate")
-    for node in ("read", "preview"):
-        builder.add_node(node, lambda state, decision=node: {"decision": decision})
-        builder.add_edge(node, END)
-    builder.add_conditional_edges(
-        "validate",
-        lambda s: "preview" if s["query"].action in FINANCE.proposals else "read",
-        ["read", "preview"],
-    )
-    return builder.compile(checkpointer=False)
+            return "preview"
+        REGISTRY.resolve("finance", action)
+        return "read"
 
 
 def execute(db: Store, query: Query) -> Literal["read", "preview"]:
@@ -90,6 +57,6 @@ def execute(db: Store, query: Query) -> Literal["read", "preview"]:
     with observe.stage(
         "finance.agent", agent="finance", agent_version=FINANCE.version, rollout=rollout
     ):
-        result = graph().invoke({"query": query, "rollout": rollout})
+        decision = _decision(query.action, rollout)
         scope.verify(db, FINANCE.version)
-        return result["decision"]
+        return decision

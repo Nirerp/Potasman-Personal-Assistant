@@ -139,14 +139,15 @@ export async function request<T>(
 		},
 		body: form ? body : body ? JSON.stringify(body) : undefined,
 	});
+	if (!r.headers.get("content-type")?.includes("application/json"))
+		throw Error(String(r.status));
 	if (
 		url === "/v1/dashboard/preview" &&
 		r.status === 409 &&
-		(await r.json()).detail === "statement_conflict"
+		(await r.json().catch(() => null))?.detail === "statement_conflict"
 	)
 		throw Error("statement_conflict");
-	if (!r.ok || !r.headers.get("content-type")?.includes("application/json"))
-		throw Error(String(r.status));
+	if (!r.ok) throw Error(String(r.status));
 	return r.json();
 }
 export async function load(
