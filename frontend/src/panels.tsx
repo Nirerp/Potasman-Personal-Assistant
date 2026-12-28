@@ -617,10 +617,10 @@ export function Documents({
 			set("Processing…");
 			for (let i = 0; i < 30; i++) {
 				await new Promise((resolve) => setTimeout(resolve, 2000));
-				const status = await request<{ status: string }>(
+				const status = await request<{ status: string; reason?: string }>(
 					"/v1/dashboard/jobs/" + result.id,
 				);
-				if (status.status === "review") throw Error();
+				if (status.status === "review") throw Error(status.reason);
 				if (status.status === "done") {
 					set("Completed");
 					refresh();
@@ -628,8 +628,12 @@ export function Documents({
 				}
 			}
 			set("Still processing. Refresh the archive later.");
-		} catch {
-			set("Unable to complete. Check the dates, file and assistant status.");
+		} catch (error) {
+			set(
+				error instanceof Error && error.message === "statement_conflict"
+					? "A different statement is already saved for this provider and billing month. Your records are unchanged. Check the file and billing month."
+					: "Unable to complete. Check the dates, file and assistant status.",
+			);
 			setDraft(undefined);
 		} finally {
 			lock(false);

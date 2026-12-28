@@ -142,6 +142,8 @@ Follow the [iPhone Shortcut walkthrough](IPHONE.md) for a Wallet transaction tri
 
 For Israeli ILS accounts, export a complete Isracard or Bank Leumi statement. Prefer CSV or Excel. PDF layout support varies. Reply to the file with `/analyze isracard 2026-11` or `/analyze leumi 2026-11` using the actual billing month. Resolve warnings, compare totals and only then use `/import isracard 2026-11` or the Leumi equivalent. Direct import commands can save records. Check **Statements** for coverage and use `/report 2026-11-01 2026-11-30` for a date range. Other providers need their own parser and tests.
 
+**If a statement conflicts**, check the provider, account and billing month. Reimporting the same transactions keeps a single copy. A different statement for that same account, provider and month is blocked to protect the existing ledger. Check the original export before trying again.
+
 ## Privacy and households
 
 **The operator can inspect recorded household conversations, including financial messages.** Explain this before inviting anyone. Private Google turns expose operational metadata in the dashboard. Telegram retains its own copies. Administrators of the cloud infrastructure remain trusted. Never send passwords or recovery codes.

@@ -346,28 +346,38 @@ def parse(data, ext, provider, period, alias, *, issues=None):
     return rows
 
 
+class StatementConflict(ValueError):
+    """Different statement for the same provider, billing month and account."""
+
+
+def _row_identity(row):
+    # Classification hints do not change financial identity.
+    return key(
+        {
+            k: v
+            for k, v in row.items()
+            if k not in {"sector", "installment_index", "installment_count"}
+        }
+    )
+
+
+def check_statement(db, rows, provider, period, alias):
+    sid = key(provider, period, alias)
+    digest = key(sorted(_row_identity(r) for r in rows))
+    existing = db.get("statements/" + sid)
+    if existing and existing["digest"] != digest:
+        raise StatementConflict("statement conflict")
+    return sid, digest
+
+
 @observe.measured("statement.reconcile", "STATEMENT_RECONCILIATION_FAILED")
 def reconcile(db, rows, provider, period, alias, total=None):
     if total is not None and sum(r["amount"] for r in rows) != total:
         raise ValueError("total mismatch")
-    sid = key(provider, period, alias)
-
-    # Derived classification hints must not change the financial identity of a row.
-    def identity(row):
-        return key(
-            {
-                k: v
-                for k, v in row.items()
-                if k not in {"sector", "installment_index", "installment_count"}
-            }
-        )
-
-    digest = key(sorted(identity(r) for r in rows))
+    sid, digest = check_statement(db, rows, provider, period, alias)
     record = dict(
         provider=provider, period=period, digest=digest, verified=total is not None
     )
-    if db.get("statements/" + sid, record)["digest"] != digest:
-        raise ValueError("statement conflict")
     if db.get("statements/" + sid):
         if total is not None:
             db.put("statements/" + sid, record)
@@ -376,7 +386,7 @@ def reconcile(db, rows, provider, period, alias, total=None):
     docs = {"statements/" + sid: record}
     counts = {}
     for row in rows:
-        k = identity(row)
+        k = _row_identity(row)
         counts[k] = counts.get(k, 0) + 1
         ident = key(sid, k, counts[k])
         docs["transactions/" + ident] = ingest(

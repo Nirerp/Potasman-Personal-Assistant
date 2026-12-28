@@ -12,7 +12,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock README.md .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project --compile-bytecode
 COPY src src
-RUN .venv/bin/python -m compileall -q src
+# Files from a private checkout may be owner-only. Keep root ownership.
+RUN .venv/bin/python -m compileall -q src && chmod -R a+rX,go-w src
 COPY --from=dashboard /dashboard/dist /app/src/financial_agent/nexus
 ENV PYTHONPATH=/app/src MPLCONFIGDIR=/tmp/mpl HOME=/tmp LITELLM_LOCAL_MODEL_COST_MAP=True
 USER 65532
