@@ -1,0 +1,20 @@
+name: Security
+on:
+  workflow_call:
+  schedule:
+    - cron: '21 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/ci/tools.sh
+      - run: actionlint
+      - run: gitleaks git --redact --no-banner .
+      - run: trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 --no-progress .

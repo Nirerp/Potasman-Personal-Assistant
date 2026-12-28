@@ -1,0 +1,115 @@
+name: Production
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      exercise:
+        description: Restore the previous revisions once and verify before promoting again
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: financial-production
+  cancel-in-progress: false
+jobs:
+  gate:
+    if: >-
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.event.repository.private && vars.RELEASES_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$CHECKED_SHA" == "$GITHUB_SHA" ]] || exit 0
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$GITHUB_SHA" ]] || exit 0
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA" --jq '.workflow_runs[0].conclusion' | grep -qx success
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[] | select(.base.ref=="main" and .merged_at!=null) | .merge_commit_sha' | grep -qx "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]] && git diff --quiet HEAD^ HEAD -- src frontend Dockerfile .dockerignore pyproject.toml uv.lock .python-version; then
+            echo "No production image inputs changed"
+            exit 0
+          fi
+          echo 'deploy=true' >> "$GITHUB_OUTPUT"
+  release:
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/financial/agent
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.5"
+          enable-cache: false
+      - run: uv sync --frozen --no-dev --no-install-project
+      - run: docker build --platform linux/amd64 -t "$IMAGE:$GITHUB_SHA" .
+      - run: bash scripts/ci/smoke.sh "$IMAGE:$GITHUB_SHA"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.RELEASE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - id: push
+        run: |
+          set -euo pipefail
+          gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
+          docker push "$IMAGE:$GITHUB_SHA" | tee "$RUNNER_TEMP/push.log"
+          digest=$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/push.log" | tail -1)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          # BuildKit can publish a provenance index. Pin the exact Linux image.
+          digest=$(docker buildx imagetools inspect --raw "$IMAGE@$digest" |
+            jq -er --arg digest "$digest" '
+              if has("manifests") then
+                [.manifests[] | select(.platform.os=="linux" and .platform.architecture=="amd64") | .digest]
+                | if length==1 then .[0] else error("ambiguous platform") end
+              else $digest end')
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "image=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
+          url=$(gcloud run services describe financial-worker --project="$PROJECT_ID" --region="$GCP_REGION" --format='value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - id: probe
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.RELEASE_ACCOUNT }}
+          token_format: id_token
+          id_token_audience: ${{ steps.push.outputs.url }}
+          id_token_include_email: true
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Promote, probe and recover on failure
+        env:
+          WORKER_ID_TOKEN: ${{ steps.probe.outputs.id_token }}
+          DIGEST: ${{ steps.push.outputs.image }}
+          EXERCISE: ${{ inputs.exercise || false }}
+        run: |
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$GITHUB_SHA" ]] || exit 0
+          .venv/bin/python scripts/ci/release.py "$DIGEST"

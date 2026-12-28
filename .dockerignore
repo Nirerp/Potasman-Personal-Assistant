@@ -1,0 +1,25 @@
+**
+!pyproject.toml
+!uv.lock
+!.python-version
+!README.md
+!src/
+!src/**
+**/__pycache__/
+src/financial_agent/nexus/
+!frontend/
+frontend/**
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/src/
+!frontend/src/**
+!frontend/public/
+!frontend/public/**
+frontend/src/*.test.ts
+
+# Google OAuth client exports
+**/gcp_data/
+**/client_secret*.json

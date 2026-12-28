@@ -1,0 +1,36 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>הכסף שלי</title>
+<style>
+*{box-sizing:border-box}body{margin:6vh auto;padding:0 5%;max-width:1024px;background:#f3f6f5;color:#12333a;font:17px Arial}header,form{display:flex;flex-wrap:wrap;gap:16px;align-items:end}header{justify-content:space-between;align-items:center}h1{font-size:38px}section{background:white;border:1px solid #dee7e4;border-radius:18px;padding:24px;margin:18px 0}h2{margin:0 0 18px;font-size:22px}input,select,button{display:block;max-width:100%;font:inherit;padding:10px;border:1px solid #bdceca;border-radius:9px;margin-top:6px;background:white}button{background:#07685d;color:white;cursor:pointer}button:hover{background:#08504d}label{max-width:100%}p{line-height:1.6}a{display:block;color:#08695e;padding:10px}img{width:100%}output{display:block;margin-top:16px;color:#81500c}
+</style>
+<header><h1>הכסף שלי</h1><span>₪ &nbsp; מעקב הוצאות אישי</span></header>
+<section><h2>דוח הוצאות</h2><form id="report"><label>מתאריך<input type="date" name="start"></label><label>עד תאריך<input type="date" name="end"></label><button>יצירת דוח</button></form><p>ללא בחירת תאריכים יוצגו העסקאות מתחילת החודש ועד עכשיו.</p><output id="result"></output><div id="chart"></div></section>
+<section><h2>קליטת דף חשבון</h2><form id="upload"><label>מקור<select name="provider"><option value="isracard">ישראכרט</option><option value="leumi">לאומי</option></select></label><label>חודש חיוב<input name="period" type="month" required></label><label>סכום נטו באגורות<input type="number" name="total" placeholder="לא חובה"></label><label>קובץ<input type="file" name="file" accept=".xls,.xlsx,.csv,.pdf" required></label><button>קליטה ובדיקת התאמה</button></form><p>לבדיקת הסכום יש להזין חיובים פחות זיכויים. ללא סכום הדוח יישאר ראשוני.</p><output id="imported"></output></section>
+<section><h2>דוחות וזמינות נתונים</h2><div id="history"></div></section>
+<script>
+const $=id=>document.getElementById(id);
+async function refresh(){
+ const s=await (await fetch('/v1/sync-status')).json();
+ $('history').textContent=s.statements.map(x=>x.provider+' '+x.period).join(' · ')+' | נדרשת בדיקה: '+s.failed.length;
+ for(const id of s.reports){
+ const a=document.createElement('a');a.href='/v1/reports/'+id;
+ const data=await (await fetch(a.href+'?format=json')).json();
+ a.textContent=data.start+' — '+data.end+' · ₪'+(data.total/100).toFixed(2)+' · '+(data.complete?'מותאם':'ראשוני')+' · PDF';$('history').append(a);
+ }}
+for(const id of ['report','upload'])$(id).onsubmit=async e=>{
+ e.preventDefault();const fd=new FormData(e.target), r=id==='report',out=$(r?'result':'imported');
+ for(const [k,v] of [...fd])if(!v)fd.delete(k);
+ out.textContent='מתבצע עיבוד…';
+ try{
+ const res=await fetch('/v1/'+(r?'reports':'statements'),{method:'POST',headers:{'X-Finance':'1',...(r?{'Content-Type':'application/json'}:{})},body:r?JSON.stringify(Object.fromEntries(fd)):fd});
+ if(!res.ok)throw Error();
+ const x=await res.json();
+ for(let i=0;i<40;i++){
+ const check=await (await fetch('/v1/sync-status')).json();
+ if(check.failed.includes(x.id))throw Error();
+ if(check.reports.includes(x.id)){
+ out.textContent='הדוח מוכן להורדה למטה';$('chart').innerHTML='<img alt="הוצאות לפי קטגוריה" src="/v1/reports/'+x.id+'?format=png">';await refresh();return}
+ await new Promise(resolve=>setTimeout(resolve,1500))}
+ out.textContent='העיבוד נמשך. יש לרענן מאוחר יותר';
+ }catch{out.textContent='לא ניתן להשלים את הבקשה. בדקו את התקופה, הסכום ומבנה הקובץ.'}
+};refresh()
+</script></html>
