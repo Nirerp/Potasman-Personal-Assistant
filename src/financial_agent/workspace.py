@@ -696,7 +696,8 @@ def dispatch(db: Store, q: str, callback: bool, meta: dict) -> None:
     he = bool(re.search("[א-ת]", request))
     try:
         role = agent.planner(request, ctx, rollout)
-        if cm != "legacy":
+        # An earlier agenda must not override a pending mail edit.
+        if cm != "legacy" and role == "google-action":
             role = cal.planner(request, ctx, cm) or role
         hours = cal.hours_reply(db, ctx, request) if cm != "legacy" else None
         count = recent_count(request)
