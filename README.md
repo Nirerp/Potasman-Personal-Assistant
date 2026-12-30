@@ -1,10 +1,18 @@
+<img src="docs/images/potasman.svg" width="88" alt="Potasman chat bubble with a keyhole">
+
 # Potasman Personal Assistant
 
 **A Telegram assistant you can run and customize for your household.** Ask in Hebrew or English, get your morning agenda, summarize a long email or find out where this month’s money went.
 
 [![CI](https://github.com/Nirerp/Potasman-Personal-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Nirerp/Potasman-Personal-Assistant/actions/workflows/ci.yml)
 
-[Try it locally](#quick-start) · [Features](#features) · [Privacy](#privacy-and-households) · [Deploy on GCP](#deploy-on-google-cloud) · [Customize](#make-it-yours) · [Contribute](#contributing-and-permission)
+[![Latest release](https://img.shields.io/github/v/release/Nirerp/Potasman-Personal-Assistant)](https://github.com/Nirerp/Potasman-Personal-Assistant/releases/latest)
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3674a8)](pyproject.toml)
+[![Community License](https://img.shields.io/badge/license-Community-138579)](LICENSE)
+
+**Source-available public beta.** The [Community License](LICENSE) permits free noncommercial use for up to 50 enabled people per operator. Commercial use or a larger deployment requires written permission.
+
+[Choose your setup](#choose-your-setup) · [Features](#features) · [Architecture](#how-it-works) · [Privacy](#privacy-and-households) · [Customize](#make-it-yours) · [Contribute](#contributing-and-permission)
 
 ## Why I built Potasman
 
@@ -15,6 +23,16 @@ I like the convenience of [Meta’s Muse](https://about.fb.com/news/2026/09/intr
 That’s where Potasman is a better fit for me. I can read the code that answers those questions and change it. For example, Python adds up purchases and refunds down to the agora. I can check the math, add a bank format or change how the assistant writes Hebrew summaries without waiting for a provider to ship an update.
 
 **You run your own instance.** There’s no Potasman account or central Potasman server collecting your chats. Telegram handles bot messages, Google Cloud hosts the deployed app, and enabled integrations receive data for their tasks. [See what gets shared](#privacy-and-households) before connecting real accounts.
+
+## Choose your setup
+
+The local demo is for anyone who wants to explore the interface. Running a real bot is a project for someone comfortable with a terminal, cloud billing and managing credentials. One person can host it for a household. Family members only need Telegram to get started.
+
+| I want to… | Start here | What to expect |
+|---|---|---|
+| Explore without signing up | [1. Local demo](#quick-start) | Linux or WSL2, Python and Node.js. No cloud charges or live messaging. |
+| Run my own bot | [2. Core Telegram](#deploy-on-google-cloud) | A dedicated Google Cloud project with billing and a fresh Telegram bot. Stop after pairing and verifying a reply. |
+| Connect personal services | [3. Full assistant](#full-assistant) | Start with the working bot. Add sign-in, family access and integrations individually. Storage and model usage can cost extra. |
 
 ## A day in Telegram
 
@@ -46,6 +64,13 @@ Check fuel costs, ask for a monthly report, then find a children’s show in Kfa
 
 The owner dashboard shows delivery failures, response times and estimated model costs. Open a trace to see which step took the longest, or switch to Spending to review transactions and saved reports.
 
+<details>
+<summary>Watch a 12-second walkthrough with fictional data</summary>
+
+![Four steps from operations to a request trace, spending categories and grocery purchases](docs/images/walkthrough.gif)
+
+</details>
+
 ![Owner dashboard with synthetic traffic, latency, costs and service health](docs/images/dashboard.png)
 
 <details>
@@ -62,11 +87,9 @@ The owner dashboard shows delivery failures, response times and estimated model 
 - **Teach it a new statement format** in the [statement parser](src/financial_agent/statements.py). Test with fictional purchases, refunds and control totals.
 - **Choose what to enable** in the [configuration guide](docs/deployment.md#8-configuration-reference). Start with [Telegram](#pair-telegram) and connect [Gmail or Calendar](#gmail-and-google-calendar) when you need them.
 
-Contributions are welcome. This project is **source-available** under the [Community License](LICENSE). Noncommercial use is free for up to 50 enabled people per operator. Commercial use or larger deployments require prior written permission.
-
 ## Quick start
 
-**Start here without a Google account or bot token.** Use Linux or Ubuntu under WSL2. The lifecycle commands rely on Linux process ownership checks. On macOS use a Linux development environment for those commands, or run the frontend preview natively.
+**Path 1 · Local demo.** Start here without a Google account or bot token. Use Linux or Ubuntu under WSL2. The lifecycle commands rely on Linux process ownership checks. On macOS use a Linux development environment for those commands, or run the frontend preview natively.
 
 Install Git, Make, [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js 22](https://nodejs.org/en/download) with npm. On Debian or Ubuntu install the rendering libraries and Hebrew fonts.
 
@@ -97,6 +120,8 @@ Visit [the synthetic preview](http://127.0.0.1:5173), select **Spending** or cli
 mkdir -p src/financial_agent/nexus
 cp -R frontend/dist/. src/financial_agent/nexus/
 ```
+
+**Check your setup.** A password prompt on port 8080 is expected. The examples appear on port 5173. If the page is blank, confirm the terminal shows the same port and that you started Vite inside `frontend`. Stop Vite with Ctrl+C and run `make local-stop` from the project root. You can stop here.
 
 ## How it works
 
@@ -138,20 +163,17 @@ A VPS can be economical with steady traffic. Porting this deployment also requir
 
 ## Deploy on Google Cloud
 
+**Path 2 · Core Telegram.** Complete [sections 1–5](docs/deployment.md#1-project-and-tools) in order. You can skip IAP, Workspace and family access for your first conversation.
+
 The [step-by-step deployment guide](docs/deployment.md) includes copyable commands, configuration, checks and recovery. Follow it in order. The public template has been validated offline with mock plans. A new billable project has not been deployed for this release.
 
 1. [Create a dedicated project](docs/deployment.md#1-project-and-tools), link billing, authenticate the CLI and enable APIs.
-2. [Configure Terraform](docs/deployment.md#2-configuration) using the example below. Replace every placeholder with your own settings. Keep the same project and region throughout.
+2. [Configure Terraform](docs/deployment.md#2-configuration) using the linked configuration guide. Replace every placeholder with your own settings. Keep the same project and region throughout.
 3. [Bootstrap the registry](docs/deployment.md#3-registry-and-image), push your Linux image and create the device secret.
 4. [Deploy and check access](docs/deployment.md#4-core-services). Keep the worker and portal private. Pair Telegram before enabling household features.
-5. [Configure browser sign-in](docs/deployment.md#6-private-dashboard) and optionally [Workspace](docs/deployment.md#7-google-workspace).
+5. [Pair Telegram](#pair-telegram) and confirm a message arrives in your private chat.
 
-```bash
-cp .env.example .env
-cp terraform/terraform.tfvars.example terraform/terraform.tfvars
-# Edit both files privately before continuing.
-. ./.env
-```
+Keep the [configuration commands](docs/deployment.md#2-configuration) in one terminal session. Use the examples only for first-time setup. Never overwrite a working configuration or share the resulting files.
 
 ### Pair Telegram
 
@@ -160,9 +182,15 @@ cp terraform/terraform.tfvars.example terraform/terraform.tfvars
 3. Send the displayed one-time `/start` command in a **private chat** with your bot. Return to the terminal, review the Terraform changes and accept only the expected pairing.
 4. Send `/start` again and check the menu. Ask “What can you do?” and verify delivery. The [pairing guide](docs/deployment.md#5-telegram) explains secrets, webhooks and recovery. Telegram’s Bot API is sufficient.
 
+If no reply arrives, [check delivery](docs/deployment.md#9-troubleshooting) before repeating pairing. To pause all workloads use `make stop-all`. Storage and other retained resources may still incur charges. Follow [cleanup](docs/runbooks/rollback.md) to retire a deployment.
+
+## Full assistant
+
+**Path 3 · Optional integrations.** Begin with a verified Telegram reply. Configure the [private dashboard](docs/deployment.md#6-private-dashboard) and confirm that a different account is denied. Follow the [household and Workspace steps](docs/deployment.md#7-google-workspace) before inviting anyone. Review [who sees what](#privacy-and-households) together. The dashboard stays owner-only.
+
 ### Gmail and Google Calendar
 
-Configure a **separate OAuth client** for delegated Google access using [these instructions](docs/deployment.md#7-google-workspace). Each eligible person sends `/connect`, selects Gmail or Calendar and opens the sign-in button in their external browser. Return to the same Telegram chat to finish. Enable AI only if you want private content processed by Vertex AI for requested tasks. Test a read before previewing any change. Use `/connections` to review or disconnect.
+Configure a **separate OAuth client** for delegated Google access using [these instructions](docs/deployment.md#7-google-workspace). Each eligible person sends `/connect`, selects Gmail or Calendar and opens the sign-in button in their external browser. Return to the same Telegram chat to finish. Enable AI only if you want private content processed by Vertex AI for requested tasks. Test a read before previewing any change. Use `/connections` to review or disconnect. If a grant expires, tap **Reconnect Google** for the affected service. Check both connections afterward. Reconnecting does not resend an email or repeat an edit. If a previous change had an uncertain result, check Google before asking again.
 
 ### AI and agent settings
 
@@ -211,6 +239,8 @@ Source your operator environment before cloud commands. While paused, new purcha
 Planned work includes WhatsApp, weekly meeting briefings, a dedicated Conversation specialist, coordination across domains, subscription monitoring and proactive spending insights. Further integrations under consideration include Drive, Docs, Sheets, Photos and additional financial providers. Search latency and cold starts remain performance priorities.
 
 ## Contributing and permission
+
+**v0.1.3 test snapshot** · 379 Python tests passed with 87.66% line coverage. See [how to reproduce the checks](docs/ci.md). The synthetic suites exercise routing and safeguards. They do not measure live model quality.
 
 A useful first contribution can be as small as a Hebrew phrase the bot misunderstands, a clearer setup step or a synthetic statement that reproduces a parsing bug. Please leave real emails, account details, bot tokens and financial records out of issues and pull requests.
 
