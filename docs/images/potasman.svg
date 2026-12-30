@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Potasman — a private conversation</title>
+  <defs>
+    <linearGradient id="mint" x1="0" y1="0" x2=".85" y2="1">
+      <stop stop-color="#98ffe5"/><stop offset="1" stop-color="#19c4b1"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="34" fill="#111c22" stroke="#34514f" stroke-width="3"/>
+  <path fill="url(#mint)" d="M27 47a22 22 0 0 1 22-22h30a24 24 0 0 1 24 24v17a24 24 0 0 1-24 24H56l-24 16a3 3 0 0 1-5-3z"/>
+  <path fill="#102129" d="M47 42l18-6 18 6v13q0 16-18 24-18-8-18-24z"/>
+  <path fill="#9fffea" d="M65 46a6 6 0 0 0-3 11v9h6v-9a6 6 0 0 0-3-11"/>
+</svg>

@@ -153,7 +153,7 @@ This is optional for basic chat and finance. Reminders require household mode an
 
 **Specialist switches.** In Firestore, open collection `users`, document `personal`, subcollection `system`. Create documents `gmail_agent`, `calendar_agent` and `finance_agent` with string field `mode` set to `reads` for owner testing, then `full` for proposals after verifying previews. For `research_agent` set `audience` to `owner` and `mode` to `single` for simple searches or `full` for local follow-ups. Missing settings use legacy handlers. Return to `legacy` to roll back. Switches do not replace authentication or revoke permissions. Use `/briefing` to configure opt-in morning delivery, `/briefing off` to stop it.
 
-**Optional release federation.** Manual deployment is the default. Use a separate protected private deployment repository only. Set `release` in private tfvars to an object with `repository` (owner/repo), `repository_id` and `owner_id` (numeric strings from the repository API). Review and apply the plan. Set Actions variables GCP_PROJECT_ID, GCP_REGION, WIF_PROVIDER and RELEASE_ACCOUNT from your config and outputs release_provider and release_account. Set RELEASES_ENABLED=true only after a merged PR and green main CI. Set DEPLOY_REPO locally for lifecycle controls. Never give public forks cloud credentials.
+**Optional release federation.** Manual deployment is the default. The [Production workflow](../.github/workflows/deploy.yml) skips public repositories, including public forks. Publishing a GitHub release does not deploy the bot. Use a separate protected private deployment repository only. Set `release` in private tfvars to an object with `repository` (owner/repo), `repository_id` and `owner_id` (numeric strings from the repository API). Review and apply the plan. Set Actions variables GCP_PROJECT_ID, GCP_REGION, WIF_PROVIDER and RELEASE_ACCOUNT from your config and outputs release_provider and release_account. Set RELEASES_ENABLED=true only after a merged PR and green main CI. Set DEPLOY_REPO locally for lifecycle controls. Never give public forks cloud credentials.
 
 ## 9. Troubleshooting
 
@@ -161,6 +161,7 @@ This is optional for basic chat and finance. Reminders require household mode an
 |---|---|
 | No Telegram reply | Confirm private chat, API webhook path, worker traffic, queue and scheduler. Inspect the delivery stage with [diagnostics](diagnostics.md). |
 | Portal 403 | Check active Google account, IAP audience and owner email. Use the IAM proxy during bootstrap. |
+| Expired Google access | Reconnect from the affected chat. If pairing is already in progress, finish it first. If revocation is pending, wait for cleanup before retrying /connect. Check /connections for other services. |
 | OAuth mismatch | Compare the callback output exactly with the Workspace client, including scheme, path and trailing slash. Check test users and expired grants. |
 | Terraform or image error | Verify project, region, API enablement, ADC and the pushed image. Stop on existing resources or unexpected deletes. |
 | Model/search unavailable | Check worker AI settings, Vertex access, provider quotas, household allowance and grounding. Never paste prompts or private mail in issues. |
