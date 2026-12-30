@@ -494,3 +494,89 @@ def test_trash_requires_identifiable_message(pilot, monkeypatch, content):
         assert "Unmarked receipt" in text and len(text) < 300 and rows
     else:
         assert not rows and not w.load(db, "v").get("pending")
+
+
+@pytest.mark.parametrize(
+    "request_text", ["Change only the subject to Blue", "שנה רק את הנושא ל-Blue"]
+)
+@pytest.mark.parametrize("calendar_mode", ["reads", "full"])
+def test_edit_draft_after_calendar(pilot, monkeypatch, request_text, calendar_mode):
+    import json
+
+    db, out = pilot
+    monkeypatch.setattr(agent, "mode", lambda store: "full")
+    db.put("system/calendar_agent", {"mode": calendar_mode})
+    w.save(db, "v", {"last_read": {"action": "list_events", "query": "private-event"}})
+    draft = dict(
+        action="create_draft", subject="Green", body="Hello", to=["demo@example.org"]
+    )
+    roles = []
+
+    def ask(store, role, payload):
+        roles.append(role)
+        if len(roles) == 1:
+            return draft
+        assert role == "gmail-compose"
+        assert "private-event" not in payload
+        previous = json.loads(payload)["previous"]
+        assert all(previous[k] == v for k, v in draft.items())
+        return {**draft, "subject": "Blue"}
+
+    monkeypatch.setattr(w.intelligence, "ask", ask)
+    monkeypatch.setattr(w, "call", lambda *a: pytest.fail("unexpected Google call"))
+    w.respond(db, "Draft an email to demo@example.org titled Green saying Hello")
+    original = w.load(db, "v")["pending"]["nonce"]
+    w.respond(db, "/nx g_edit " + original, True)
+    w.respond(db, request_text)
+    pending = w.load(db, "v")["pending"]
+    assert len(roles) == 2 and pending["nonce"] != original
+    assert pending["args"] == dict(to=draft["to"], subject="Blue", body="Hello")
+    w.respond(db, "/nx g_cancel " + pending["nonce"], True)
+    assert "pending" not in w.load(db, "v")
+    w.respond(db, "/nx g_approve " + original, True)
+    assert out[-1][0] == w.EXPIRED
+
+
+@pytest.mark.parametrize(
+    "request_text", ["Show my calendar tomorrow", "מה יש לי ביומן מחר?"]
+)
+def test_explicit_calendar_switch_during_draft_edit(pilot, monkeypatch, request_text):
+    db, _ = pilot
+    monkeypatch.setattr(agent, "mode", lambda store: "full")
+    db.put("system/calendar_agent", {"mode": "full"})
+    w.save(db, "v", {"edit": {"action": "create_draft", "body": "private-body"}})
+
+    def interpret(store, q, ctx, ai, *, role):
+        assert role == "calendar-agenda"
+        return w.Plan(action="clarify", missing="date")
+
+    monkeypatch.setattr(w, "interpret", interpret)
+    w.respond(db, request_text)
+
+
+@pytest.mark.parametrize("request_text", ["Move it to 11:30", "העבר לשעה 11:30"])
+def test_calendar_edit_after_mail(pilot, monkeypatch, request_text):
+    import json
+
+    db, _ = pilot
+    monkeypatch.setattr(agent, "mode", lambda store: "full")
+    db.put("system/calendar_agent", {"mode": "full"})
+    w.save(
+        db,
+        "v",
+        {
+            "edit": {"action": "create_event", "subject": "Study"},
+            "last_read": {"action": "search_threads", "query": "private-mail"},
+        },
+    )
+    roles = []
+
+    def ask(store, role, payload):
+        roles.append(role)
+        assert "private-mail" not in payload
+        assert json.loads(payload)["previous"]["subject"] == "Study"
+        return {"action": "clarify", "missing": "date"}
+
+    monkeypatch.setattr(w.intelligence, "ask", ask)
+    w.respond(db, request_text)
+    assert roles == ["calendar-schedule"]
