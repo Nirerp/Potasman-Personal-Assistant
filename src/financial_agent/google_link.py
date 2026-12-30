@@ -96,6 +96,18 @@ def link(db: Store) -> dict:
     return row
 
 
+class InvalidGrant(PermissionError):
+    """Google rejected the supplied OAuth grant."""
+
+
+class GrantExpired(PermissionError):
+    """Google rejected the refresh token before the requested operation."""
+
+    def __init__(self, service: str):
+        self.service = service
+        super().__init__("grant expired")
+
+
 def token(**fields) -> dict:
     response = httpx.post(
         BASE + "token",
@@ -107,7 +119,7 @@ def token(**fields) -> dict:
         timeout=12,
     )
     if response.status_code == 400 and response.json().get("error") == "invalid_grant":
-        raise PermissionError("grant expired")
+        raise InvalidGrant("grant expired")
     response.raise_for_status()
     return response.json()
 
@@ -123,9 +135,9 @@ def bearer(db: Store, service: str, version: str) -> str:
     grant = unseal(db, "grant", row["grant"])
     try:
         result = token(grant_type="refresh_token", refresh_token=grant["refresh"])
-    except PermissionError:
-        disconnect(db)
-        raise
+    except InvalidGrant:
+        disconnect(db, expected=row)
+        raise GrantExpired(service) from None
     if link(db).get("version") != version:
         raise PermissionError("revoked")
     return result["access_token"]
@@ -145,9 +157,12 @@ def revoke(db: Store) -> None:
         db.delete(path)
 
 
-def disconnect(db: Store) -> None:
-    row = db.get(PATH, {})
-    pending = db.get("google/pair", {})
+def disconnect(db: Store, *, expected: dict | None = None) -> None:
+    row = db.get(PATH, {}) if expected is None else expected
+    pair = db.get("google/pair")
+    if expected is not None and pair:
+        raise PermissionError("pairing in progress")
+    pending = pair or {}
     docs = {
         "context/briefing": {},
         RESUME: {},
@@ -163,7 +178,13 @@ def disconnect(db: Store) -> None:
         if item.get("grant"):
             docs["revocations/" + item["version"]] = item["grant"]
     docs.update({"google/check": {}, "google/mode": {}})
-    db.commit(docs)
+    if expected is None:
+        db.commit(docs)
+    else:
+        # A late refresh failure must not disconnect a replacement account.
+        docs.pop("google/mode")
+        if not db.commit_checked({PATH: key(row), "google/pair": key(pair)}, docs):
+            raise PermissionError("connection changed")
     if row.get("subject"):
         release_subject(db, row["subject"])
     revoke(db)
