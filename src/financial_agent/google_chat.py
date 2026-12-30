@@ -111,6 +111,7 @@ def offer(
     *,
     he: bool | None = None,
     intro: bool = False,
+    reconnect: bool = False,
     restart: bool = False,
 ) -> None:
     if he is None:
@@ -177,7 +178,15 @@ def offer(
         ]
         for k, url in urls.items()
     ]
-    if service == "calendar":
+    if reconnect:
+        label = intent.SERVICES[service].label
+        rows[0][0]["text"] = "🔗 התחברות מחדש" if he else "🔗 Reconnect Google"
+        text = (
+            f"החיבור שלך ל-Google פג תוקף. אפשר להתחבר מחדש כדי להשתמש ב-{label}."
+            if he
+            else f"Your Google connection has expired. Reconnect to use {label}."
+        )
+    elif service == "calendar":
         text = (
             "אפשר לחבר את היומן כאן כדי שאוכל לבדוק את הלו״ז. אבקש אישור לפני כל שינוי."
             if he
@@ -391,6 +400,8 @@ def handle(db: Store, e: dict) -> None:
             command(db, data["q"].strip(), bool(data.get("callback")))
         finally:
             runtime.current.reset(state)
+    except g.GrantExpired as exc:
+        offer(db, exc.service, he=hebrew(db, data["q"]), reconnect=True)
     except Exception:
         observe.emit("google.connect", "failed", code="INTERNAL_ERROR")
         say(

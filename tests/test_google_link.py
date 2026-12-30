@@ -15,6 +15,8 @@ from financial_agent import google_chat as chat
 from financial_agent import google_link as g
 from financial_agent.store import Store
 
+real_token = g.token
+
 
 @pytest.fixture
 def connected(tmp_path, monkeypatch):
@@ -881,3 +883,68 @@ def test_latest_summary_language_and_consent(connected, monkeypatch):
     before = len(out)
     w.respond(a, "Summarize my latest email in Hebrew")
     assert len(out) == before and not g.link(a)["ai"]
+
+
+@pytest.mark.parametrize(
+    "service,question",
+    [
+        ("gmail", "show my inbox"),
+        ("gmail", "הצג את הדואר שלי"),
+        ("calendar", "calendar today"),
+        ("calendar", "מה ביומן היום?"),
+    ],
+)
+def test_expired_grant_reconnects_only_requested_service(
+    connected, monkeypatch, service, question
+):
+    root, member, out = connected
+    assert g.confirm(member, pair(root, member, monkeypatch, service))
+    version = g.link(member)["version"]
+    root.put(g.PATH, {"version": "owner"})
+    calls = []
+
+    def read(db, q, callback):
+        calls.append(q)
+        g.bearer(db, service, version)
+
+    monkeypatch.setattr(chat, "command", read)
+
+    def post(url, **kwargs):
+        if url == g.BASE + "token":
+            return g.httpx.Response(400, json={"error": "invalid_grant"})
+        assert url == g.BASE + "revoke"
+        return g.httpx.Response(200, request=g.httpx.Request("POST", url))
+
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test")
+    monkeypatch.setattr(g, "token", real_token)
+    monkeypatch.setattr(g.httpx, "post", post)
+    chat.handle(
+        member, dict(chat.event(member, question, 99, None), created=g.time.time())
+    )
+    assert calls == [question]
+    assert not g.link(member) and root.get(g.PATH)["version"] == "owner"
+    assert not member.all("history") and question not in str(out)
+    assert ("expired" if question.isascii() else "פג") in out[-1]["text"]
+    [[button]] = out[-1]["reply_markup"]["inline_keyboard"]
+    assert ("Reconnect" if question.isascii() else "מחדש") in button["text"]
+    assert set(member.get("google/flow")["services"]) == {service}
+    assert not member.get("google/flow").get("resume")
+
+
+@pytest.mark.parametrize("replace", [True, False])
+def test_failed_refresh_keeps_current_connection(connected, monkeypatch, replace):
+    root, db, out = connected
+    assert g.confirm(db, pair(root, db, monkeypatch))
+    version = g.link(db)["version"]
+
+    def refresh(**kwargs):
+        if replace:
+            db.put(g.PATH, {**g.link(db), "version": "new"})
+            raise g.InvalidGrant("grant expired")
+        raise g.httpx.ReadTimeout("unavailable")
+
+    monkeypatch.setattr(g, "token", refresh)
+    monkeypatch.setattr(g, "revoke", lambda db: pytest.fail("unexpected revocation"))
+    with pytest.raises(PermissionError if replace else g.httpx.ReadTimeout):
+        g.bearer(db, "gmail", version)
+    assert g.link(db)["version"] == ("new" if replace else version)
