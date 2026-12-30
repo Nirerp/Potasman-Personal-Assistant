@@ -37,7 +37,7 @@ Check fuel costs, ask for a monthly report, then find a children’s show in Kfa
 - **Gmail** — Find messages, summarize an English email in Hebrew and preview a reply. Google changes, including saved drafts, require confirmation.
 - **Calendar** — Check availability, spot conflicts and schedule events. Try `/briefing now` or set a daily or Sunday–Thursday agenda with `/briefing`.
 - **Reminders** — Text “תזכיר לי להתקשר לרופא בעוד שעתיים”. Reminders use Jerusalem time and can arrive overnight. They need household mode and [Workspace infrastructure](docs/deployment.md#7-google-workspace), but no linked Google account.
-- **Household spending** — Match [Apple Pay observations](IPHONE.md) against Isracard and Bank Leumi statements. Track installments and refunds, classify unfamiliar merchants, set budgets and generate Hebrew PDF reports.
+- **Household spending** — Match [Apple Pay observations](IPHONE.md) against Isracard statements and import Bank Leumi statements separately. Track installments and refunds, classify unfamiliar merchants, set budgets and generate Hebrew PDF reports.
 - **Spreadsheets** — Reply “please analyze this” to a file. Explore summaries and charts before deciding whether to import transactions.
 - **Web research** — Ask about current events or local activities, inspect sources and refine the date or city in a follow-up.
 - **Family accounts** — Invite people individually. Each person has a separate ledger, memory settings and Google connection. Review [operator visibility](#privacy-and-households) together first.
