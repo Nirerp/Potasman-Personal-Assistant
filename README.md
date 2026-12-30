@@ -1,36 +1,68 @@
 # Potasman Personal Assistant
 
-**A self-hosted Telegram assistant for your inbox, calendar and household spending.** Ask in English or Hebrew, get a morning agenda, turn a statement into a report, or pick up a search where you left off.
+**A Telegram assistant you can run and customize for your household.** Ask in Hebrew or English, get your morning agenda, summarize a long email or find out where this month’s money went.
 
 [![CI](https://github.com/Nirerp/Potasman-Personal-Assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Nirerp/Potasman-Personal-Assistant/actions/workflows/ci.yml)
-[Quick start](#quick-start) · [Deploy on GCP](#deploy-on-google-cloud) · [Telegram](#pair-telegram) · [Google](#gmail-and-google-calendar) · [Privacy](#privacy-and-households) · [Contribute](CONTRIBUTING.md)
 
-> **Source-available** under the [Community License](LICENSE). Noncommercial use is free for up to 50 enabled people per operator. Commercial use or larger deployments require prior written permission.
+[Try it locally](#quick-start) · [Features](#features) · [Privacy](#privacy-and-households) · [Deploy on GCP](#deploy-on-google-cloud) · [Customize](#make-it-yours) · [Contribute](#contributing-and-permission)
 
-## See it in action
+## Why I built Potasman
 
-| Inbox, calendar and reminders | Spending and local research |
-|:---:|:---:|
-| ![Hebrew request to summarize an email, a delivery window, two calendar entries and a reminder](docs/images/mail.jpg) | ![Hebrew fuel spending and monthly report requests, followed by a children's show search and a change of city](docs/images/finance.jpg) |
-| “Summarize my latest email” · “What’s on my calendar?” | “How much did I spend on fuel?” · “What about Ra’anana?” |
+I wanted an assistant I could text from my phone. Something that understood “סכם לי את המייל האחרון” (“Summarize my latest email”), knew that my workweek starts on Sunday and could make sense of a credit card statement in Hebrew.
 
-These are staged Telegram Saved Messages with fictional questions and replies. The [two-page Hebrew report](docs/images/sample-report.pdf) comes from the actual renderer using synthetic purchases and a refund.
+I like the convenience of [Meta’s Muse](https://about.fb.com/news/2026/09/introducing-muse-personal-ai-agent/), [Instinct](https://instinct.com/), [OpenAI’s dots in ChatGPT](https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/) and [Google Gemini](https://gemini.google/overview/apps/). But before connecting my inbox and household finances, I wanted to be able to answer three questions myself. What gets stored? What goes to a model? What can the assistant do without asking me?
 
-![Operations dashboard preview with synthetic traffic, latency, costs and service health](docs/images/dashboard.png)
+That’s where Potasman is a better fit for me. I can read the code that answers those questions and change it. For example, Python adds up purchases and refunds down to the agora. I can check the math, add a bank format or change how the assistant writes Hebrew summaries without waiting for a provider to ship an update.
 
-## What you can do
+**You run your own instance.** There’s no Potasman account or central Potasman server collecting your chats. Telegram handles bot messages, Google Cloud hosts the deployed app, and enabled integrations receive data for their tasks. [See what gets shared](#privacy-and-households) before connecting real accounts.
 
-<img align="right" width="204" alt="Mobile spending dashboard showing synthetic expenses, refunds and installments" src="docs/images/spending.png">
+## A day in Telegram
 
-- **Read and act on mail.** Ask “סכם לי את המייל האחרון”. Find messages, summarize them in another language and preview a reply. Google writes require a separate confirmation.
-- **Plan your day.** Check availability, review conflicts and schedule events. Use `/briefing now` for today or opt into a daily or Sunday–Thursday morning agenda with `/briefing`.
-- **Set reminders.** Try “תזכיר לי להתקשר לרופא בעוד שעתיים”. Times use Asia/Jerusalem. Requires household mode and [Workspace infrastructure](docs/deployment.md#7-google-workspace). Plain reminders need no linked account. Explicit reminders can arrive overnight.
-- **Understand expenses.** Reconcile transactions, review unknown merchants, track installments and refunds, set spending limits and receive Hebrew PDFs. The ledger calculates totals in integer agorot.
-- **Ask follow-ups.** Search public information with Google grounding. Change the city or date without repeating the question. Review citations before relying on current information.
-- **Explore files.** Reply to a spreadsheet with “please analyze this”. Inspect summaries and charts before importing financial data.
-- **Operate privately.** Track failures, latency, model usage and delivery. Each household member has a separate ledger, memory and Google connection.
+**“סכם לי את המייל האחרון”** · Summarize my latest email
 
-<br clear="right">
+Check when a package will arrive, look up today’s meetings and set a reminder to call the doctor.
+
+![Hebrew Telegram example showing a delivery summary, today’s calendar and a two-hour reminder](docs/images/mail.jpg)
+
+**“כמה הוצאתי החודש על דלק?”** · How much did I spend on fuel this month?
+
+Check fuel costs, ask for a monthly report, then find a children’s show in Kfar Saba. A follow-up like “ומה לגבי רעננה?” changes the city and keeps the rest of the question.
+
+![Hebrew Telegram example showing fuel spending, a report request and a local search with a follow-up](docs/images/finance.jpg)
+
+*These examples were staged in Telegram Saved Messages with fictional replies. The [sample Hebrew PDF](docs/images/sample-report.pdf) was generated by the actual report renderer from synthetic purchases and a refund.*
+
+## Features
+
+- **Gmail** — Find messages, summarize an English email in Hebrew and preview a reply. Google changes, including saved drafts, require confirmation.
+- **Calendar** — Check availability, spot conflicts and schedule events. Try `/briefing now` or set a daily or Sunday–Thursday agenda with `/briefing`.
+- **Reminders** — Text “תזכיר לי להתקשר לרופא בעוד שעתיים”. Reminders use Jerusalem time and can arrive overnight. They need household mode and [Workspace infrastructure](docs/deployment.md#7-google-workspace), but no linked Google account.
+- **Household spending** — Match [Apple Pay observations](IPHONE.md) against Isracard and Bank Leumi statements. Track installments and refunds, classify unfamiliar merchants, set budgets and generate Hebrew PDF reports.
+- **Spreadsheets** — Reply “please analyze this” to a file. Explore summaries and charts before deciding whether to import transactions.
+- **Web research** — Ask about current events or local activities, inspect sources and refine the date or city in a follow-up.
+- **Family accounts** — Invite people individually. Each person has a separate ledger, memory settings and Google connection. Review [operator visibility](#privacy-and-households) together first.
+
+### Behind the chat
+
+The owner dashboard shows delivery failures, response times and estimated model costs. Open a trace to see which step took the longest, or switch to Spending to review transactions and saved reports.
+
+![Owner dashboard with synthetic traffic, latency, costs and service health](docs/images/dashboard.png)
+
+<details>
+<summary>See the mobile spending dashboard</summary>
+
+<img width="320" alt="Mobile spending dashboard with synthetic expenses, refunds and installments" src="docs/images/spending.png">
+
+</details>
+
+## Make it yours
+
+- **Try the interface** with [built-in examples](#quick-start) before creating a bot or cloud project.
+- **Change how it answers** by editing the [Gmail summary instructions and bilingual examples](src/financial_agent/skills/gmail-summary/SKILL.md). Browse the other [task prompts](src/financial_agent/skills/) for ideas.
+- **Teach it a new statement format** in the [statement parser](src/financial_agent/statements.py). Test with fictional purchases, refunds and control totals.
+- **Choose what to enable** in the [configuration guide](docs/deployment.md#8-configuration-reference). Start with [Telegram](#pair-telegram) and connect [Gmail or Calendar](#gmail-and-google-calendar) when you need them.
+
+Contributions are welcome. This project is **source-available** under the [Community License](LICENSE). Noncommercial use is free for up to 50 enabled people per operator. Commercial use or larger deployments require prior written permission.
 
 ## Quick start
 
@@ -146,6 +178,13 @@ For Israeli ILS accounts, export a complete Isracard or Bank Leumi statement. Pr
 
 ## Privacy and households
 
+| Where data goes | What to know |
+|---|---|
+| Local sandbox | SQLite and files stay in your local project directory. The sandbox disables AI, Telegram and cloud storage. Use synthetic examples to get started. |
+| Telegram | Bot messages, attachments and delivered reports pass through Telegram. Deleting an archived report in Potasman leaves the Telegram copy in place. |
+| Your Google Cloud project | The deployed worker processes requests. Firestore and private Cloud Storage hold application records, uploads and reports. You manage access and retention. |
+| Connected services | Gmail and Calendar use each person’s Google authorization. With AI permission, relevant private Google content can go to Vertex AI for a requested task. Public searches send queries to Google. Other configured model providers can receive inputs for their assigned tasks. |
+
 **The operator can inspect recorded household conversations, including financial messages.** Explain this before inviting anyone. Private Google turns expose operational metadata in the dashboard. Telegram retains its own copies. Administrators of the cloud infrastructure remain trusted. Never send passwords or recovery codes.
 
 - Enable household mode only after verifying owner pairing and storage retention. Send `/invite`, share the single-use link privately, confirm the claimant and obtain consent. Members select providers in Settings.
@@ -173,7 +212,9 @@ Planned work includes WhatsApp, weekly meeting briefings, a dedicated Conversati
 
 ## Contributing and permission
 
-Fork → branch → pull request → automated checks → maintainer review. **Only Nirerp merges accepted changes.** Read [Contributing](CONTRIBUTING.md), [developer checks](docs/ci.md) and [Security](SECURITY.md).
+A useful first contribution can be as small as a Hebrew phrase the bot misunderstands, a clearer setup step or a synthetic statement that reproduces a parsing bug. Please leave real emails, account details, bot tokens and financial records out of issues and pull requests.
+
+Fork the project, create a focused branch and open a pull request against `main`. Include a short example and the checks you ran. **Only Nirerp merges accepted changes.** Read [Contributing](CONTRIBUTING.md), [developer checks](docs/ci.md) and [Security](SECURITY.md).
 
 The [Community License](LICENSE) counts distinct enabled people across deployments under common control. [Request written permission](https://github.com/Nirerp/Potasman-Personal-Assistant/issues/new/choose) before any commercial use or enabling a 51st person. No license telemetry is required.
 
