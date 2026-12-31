@@ -94,6 +94,15 @@ def ask(db, role, value, *, retry=False):
             instructions += " Use Google Search. Return up to three concise verified results in the question language. Use grounding citations without writing URLs."
             if retry:
                 instructions += " Focus on one official source. Give only the single best matching result with the requested date and place."
+        forecast = False
+        if role == "research-local" and not retry:
+            from .agents.research.context import forecast_only
+
+            forecast = forecast_only(value)
+        max_tokens = 2048 if public or role == "web-research" else 600
+        if forecast:
+            max_tokens = 1024
+            instructions += " Give a concise grounded forecast for the requested place and time. Use Celsius unless asked otherwise. Omit unrelated advice."
         if public:
             instructions += "\n" + runtime.SKILLS["research-verify"].instructions()
             if retry:
@@ -110,7 +119,7 @@ def ask(db, role, value, *, retry=False):
             options.update(
                 vertex_project=os.environ["PROJECT_ID"],
                 vertex_location="global",
-                reasoning_effort="medium" if research else "low",
+                reasoning_effort="medium" if research and not forecast else "low",
             )
         if research:
             options["tools"] = [{"googleSearch": {}}]
@@ -130,7 +139,7 @@ def ask(db, role, value, *, retry=False):
                 history.model_request(
                     skill,
                     value,
-                    2048 if public or role == "web-research" else 600,
+                    max_tokens,
                     retry,
                 )
             res = litellm.completion(
@@ -139,7 +148,7 @@ def ask(db, role, value, *, retry=False):
                     dict(role="system", content=instructions),
                     dict(role="user", content=value),
                 ],
-                max_tokens=2048 if public or role == "web-research" else 600,
+                max_tokens=max_tokens,
                 timeout=20 if retry else 40 if research else 12,
                 num_retries=0,
                 **options,

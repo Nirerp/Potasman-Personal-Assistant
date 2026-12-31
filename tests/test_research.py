@@ -379,3 +379,117 @@ def test_switch_to_unrecognized_hebrew_city(tmp_path):
     )
     answer, _ = resolve(db, AgentRequest(text="ובנתניה?", language="he"), False)
     assert isinstance(answer, str) and "באיזו עיר" in answer
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "What is the difference between a comet and an asteroid? Answer in one sentence.",
+        "מה ההבדל בין שביט לאסטרואיד?",
+        "Explain the difference between weather and climate.",
+        "מה ההבדל בין מזג אוויר לאקלים?",
+        "Compare photosynthesis and respiration",
+        "השווה בין נשימה לפוטוסינתזה",
+    ],
+)
+def test_educational_comparisons_use_chat(tmp_path, monkeypatch, question):
+    from financial_agent import dialogue, intelligence
+
+    db = Store(tmp_path)
+    db.put("system/research_agent", dict(mode="full", audience="owner"))
+    roles = []
+
+    def ask(db, role, payload, **options):
+        roles.append(role)
+        return {"answer": "Explanation"}
+
+    monkeypatch.setattr(intelligence, "ask", ask)
+    assert dialogue.converse(db, dict(id="demo", question=question)) == "Explanation"
+    assert roles == ["conversation"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Search the difference between comets and asteroids",
+        "חפש מה ההבדל בין שביט לאסטרואיד",
+        "Compare prices in London today",
+        "השווה מחירים השבוע",
+        "What is the difference between these camera models?",
+        "מה ההבדל בין דגמי המצלמות?",
+        "Compare Spotify and Apple Music with citations",
+        "Compare comets and asteroids and include URLs",
+        "מה ההבדל בין שביט לאסטרואיד? צרף הפניות",
+        "Compare Canada and Australia unemployment now",
+        "השווה בין קנדה לאוסטרליה מבחינת אבטלה עכשיו",
+        "מה ההבדל בין ספוטיפיי לאפל מיוזיק? בדוק באינטרנט",
+        "Explain the difference between comets and asteroids with links",
+        "מה ההבדל בין שביט לאסטרואיד? צרף קישורים",
+    ],
+)
+def test_explicit_or_changing_comparisons_keep_search(tmp_path, question):
+    from financial_agent.agents.contracts import AgentRequest
+    from financial_agent.agents.research.context import resolve
+
+    result, _ = resolve(
+        Store(tmp_path), AgentRequest(text=question, language="en"), False
+    )
+    assert result.kind == "compare"
+
+
+@pytest.mark.parametrize(
+    "question", ["weather in Haifa today", "מזג האוויר בחיפה היום"]
+)
+def test_forecast_keeps_grounding_and_retry(tmp_path, monkeypatch, question):
+    import sys
+    from types import SimpleNamespace
+
+    from financial_agent import dialogue
+
+    calls = []
+
+    def complete(**kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(content=""), finish_reason="stop"
+                )
+            ],
+            _hidden_params={},
+        )
+
+    db = Store(tmp_path)
+    db.put("system/research_agent", dict(mode="full", audience="owner"))
+    monkeypatch.setitem(sys.modules, "litellm", SimpleNamespace(completion=complete))
+    monkeypatch.setenv("PROJECT_ID", "synthetic")
+    monkeypatch.setenv("AI_ENABLED", "1")
+    from financial_agent import runtime
+
+    token = runtime.current.set(runtime.AgentState())
+    try:
+        answer = dialogue.converse(db, dict(id="weather", question=question))
+    finally:
+        runtime.current.reset(token)
+    assert "verify" in answer or "לאמת" in answer
+    assert len(calls) == 2
+    assert calls[0]["reasoning_effort"] == "low"
+    assert calls[0]["max_tokens"] < calls[1]["max_tokens"] == 2048
+    assert all(c["tools"] == [{"googleSearch": {}}] for c in calls)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Weather and shows in London",
+        "תחזית והופעות בחיפה",
+        "Inflation forecast in London",
+        "Weather and train delays in London today",
+        "מה מזג האוויר ועיכובי הרכבות בחיפה היום?",
+        "תחזית מחירי הדיור בחיפה",
+    ],
+)
+def test_mixed_local_questions_keep_standard_research(question):
+    from financial_agent.agents.research.context import forecast_only
+
+    assert not forecast_only(question)

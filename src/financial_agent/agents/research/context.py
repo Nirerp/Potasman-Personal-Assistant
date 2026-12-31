@@ -8,12 +8,29 @@ from ... import identity, spending, web
 from ...store import Store, key
 from . import Query, mode
 
-LOCAL = r"(?i)\b(weather|forecast|rain|parks?|shows?|concerts?|events?|tickets|performances|opening hours)\b|מזג (?:ה)?אוויר|תחזית|גשם|פארקים|הצגות|הצגה|אירועים|הופעות|מופיע|שעות פתיחה|פעילויות"
+WEATHER = r"\b(weather|rain)\b|מזג (?:ה)?אוויר|גשם"
+ACTIVITY = r"\b(parks?|shows?|concerts?|events?|tickets|performances|opening hours)\b|פארקים|הצגות|הצגה|אירועים|הופעות|מופיע|שעות פתיחה|פעילויות"
+LOCAL = f"(?i){WEATHER}|{ACTIVITY}|\\bforecast\\b|תחזית"
 COMPARE = r"(?i)\b(compare|versus|vs|comparison|difference between)\b|השוו?ה|השוואת|מה ההבדל בין"
+EXPLANATION = r"(?i)\b(?:what is|what['’]s|explain|describe) (?:the )?difference between\b|מה ההבדל בין|^compare .+ and |^השוו?ה בין "
+EVIDENCE = (
+    r"(?i)\d|\b(search|google|online|internet|web|urls?|now|citations?|cite|links?|references?|sources?|verify|prices?|costs?|buy|best|models?|plans?|"
+    r"specs?|versions?|products?|rates?|vs|versus|available|recent|new)\b"
+    r"|חפש|גוגל|אינטרנט|ברשת|הפניות|הפניה|עכשיו|קישור|לינק|אסמכת|מקור|מחיר|עלות|קנייה|לקנות|כדאי|דגמ|דגם|מפרט|גרס|מוצר|זמין|חדש|מול|לעומת"
+)
 WHEN = r"(?i)\b(this weekend|next week|this week|today|tomorrow|tonight|saturday|friday)\b|בסוף השבוע|השבוע|היום|מחר|בשבת|בשישי"
 FOLLOW = r"(?i)^(?:what about |how about |and |only |just |ומה לגבי |מה לגבי |ומחר|ובשבוע|רק |ומה עם |וב)"
 CITIES = r"(?i)\b(?:Kfar Saba|Haifa|Tel Aviv|Jerusalem|Raanana|Ra'anana|London|Paris|New York|Berlin|Tokyo)\b|כפר סבא|חיפה|תל אביב|ירושלים|רעננה|לונדון|פריז|ניו יורק|ברלין|טוקיו"
 CITY = r"[A-Za-zא-ת][A-Za-zא-ת'’-]*(?: [A-Za-zא-ת][A-Za-zא-ת'’-]*){0,3}"
+
+
+def forecast_only(prompt: str) -> bool:
+    return bool(
+        re.search(WEATHER, prompt, re.I)
+        and not re.search(ACTIVITY, prompt, re.I)
+        # Preserve the full instructions when another task may be joined.
+        and not re.search(r"(?i)\b(and|also|plus)\b|\bו[א-ת]{2,}|[;&+]", prompt)
+    )
 
 
 def enabled(db):
@@ -114,6 +131,18 @@ def resolve(db, request, force):
         return require_city(db, old.model_copy(update=updates))
     local = bool(re.search(LOCAL, text))
     comparison = bool(re.search(COMPARE, text))
+    if comparison and not force and re.search(EXPLANATION, text) and safe(text):
+        # Weather can be a concept in a definition, without a local forecast.
+        subject = text
+        if re.search(r"(?i)\bclimate\b|אקלים", text):
+            subject = re.sub(r"(?i)\bweather\b|מזג (?:ה)?אוויר", "", text)
+        if not any(
+            re.search(pattern, subject)
+            for pattern in (EVIDENCE, web.CURRENT, EXTRA, LOCAL, WHEN, CITIES)
+        ):
+            if prior:
+                db.put("context/research", {})
+            return None, False
     if not (
         force
         or comparison

@@ -530,8 +530,6 @@ def purchase(db, e):
 
 
 def run(db, event):
-    from langgraph.graph import END, START, StateGraph
-
     from .file_context import direct as attachment
 
     routes = {
@@ -541,13 +539,6 @@ def run(db, event):
         "statement": statement,
         "chat": chat,
     }
-    graph = StateGraph(dict)
-    for name, fn in routes.items():
-        graph.add_node(name, lambda state, action=fn: {"result": action(db, state)})
-        graph.add_edge(name, END)
-    graph.add_conditional_edges(
-        START, lambda state: state["type"], {k: k for k in routes}
-    )
     from .agents.finance import mode
     from .runtime import AgentState, current
 
@@ -561,6 +552,6 @@ def run(db, event):
         else None
     )
     try:
-        return graph.compile().invoke(event)["result"]
+        return routes[event["type"]](db, dict(event))
     finally:
         current.reset(token)
