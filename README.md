@@ -106,7 +106,7 @@ cp -R frontend/dist/. src/financial_agent/nexus/
 make dev
 ```
 
-Open [localhost:8080](http://127.0.0.1:8080). Sign in as **owner** using the generated password in `.data/lifecycle/dev-password`. View it only on your own device. A healthy server returns HTTP 200 from `curl -fsS http://127.0.0.1:8080/health`. Stop with `make local-stop`. SQLite and local files persist in `.data/`. The sandbox disables AI and disconnects Telegram and cloud storage.
+Open [localhost:8080](http://127.0.0.1:8080). Sign in as **owner** using the generated password in `.data/lifecycle/dev-password`. View it only on your own device. A healthy server returns HTTP 200 from `curl -fsS http://127.0.0.1:8080/health`. Stop with `make local-stop`. SQLite and local files persist in `.data/`. The **Local** sandbox saves generated PDFs in the local archive. It disables AI and disconnects Telegram and cloud storage.
 
 **Try the dashboard with built-in examples** in a separate terminal. No uploads, credentials or database seeding required.
 
@@ -115,7 +115,7 @@ cd frontend
 npm run dev
 ```
 
-Visit [the synthetic preview](http://127.0.0.1:5173), select **Spending** or click an operation to inspect its trace. Stop with Ctrl+C. This preview runs independently of the local portal. The build and copy steps above install the dashboard on port 8080. Repeat them after changing the frontend. Without the compiled files, the Python portal serves the older statement form, also available at `/legacy`.
+Visit [the synthetic preview](http://127.0.0.1:5173), select **Spending** or click an operation to inspect its trace. Stop with Ctrl+C. The **Preview** workspace runs independently of the local portal. It simulates report generation without saving or sending a PDF. The build and copy steps above install the dashboard on port 8080. Repeat them after changing the frontend. Without the compiled files, the Python portal serves the older statement form, also available at `/legacy`.
 
 **Check your setup.** A password prompt on port 8080 is expected. The examples appear on port 5173. If the page is blank, confirm the terminal shows the same port and that you started Vite inside `frontend`. Stop Vite with Ctrl+C and run `make local-stop` from the project root. You can stop here.
 

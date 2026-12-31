@@ -1,5 +1,13 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { request } from "./data";
+import { request, workspace } from "./data";
+
+test("report delivery follows the serving environment", () => {
+	expect(workspace("local").label).toBe("Local");
+	expect(workspace("local").reportNote).toContain("Telegram delivery is off");
+	expect(workspace("preview").reportNote).toContain("No PDF is saved or sent");
+	expect(workspace("portal").reportNote).toContain("If Telegram is connected");
+	expect(workspace().label).toBe("Workspace");
+});
 
 afterEach(() => vi.unstubAllGlobals());
 

@@ -36,6 +36,7 @@ import {
 	blank,
 	finance,
 	load,
+	currentWorkspace,
 	preview,
 	type Filters,
 	type Snapshot,
@@ -235,7 +236,7 @@ function App() {
 				<div className="top">
 					<div>
 						<Globe size={15} />
-						{preview ? "Preview" : "Production"} <ChevronRight size={14} />
+						{currentWorkspace.label} <ChevronRight size={14} />
 						{money ? "Finance" : "Operations"}
 					</div>
 					<div>
@@ -257,7 +258,7 @@ function App() {
 						<div>
 							<h1>{page}</h1>
 							<small>
-								{d ? "Updated " + clock(d.timestamp) : "Potasman workspace"}
+								{d ? `Updated ${clock(d.timestamp)}` : "Potasman workspace"}
 								{!money && auto && d ? " · Auto-refresh on" : ""}
 							</small>
 						</div>

@@ -45,15 +45,6 @@
 .threadRow b {
 	font-weight: 550;
 }
-.threadRow[aria-pressed="true"],
-.stepList button[aria-expanded="true"] {
-	background: #112e30;
-	box-shadow: inset 3px 0 var(--mint);
-}
-.threadRow:hover,
-.stepList button:hover {
-	background: #1b262f;
-}
 .historyWelcome {
 	display: grid;
 	place-content: center;
@@ -69,10 +60,6 @@
 .historyGrid header svg,
 .traceLink {
 	color: var(--mint);
-}
-.danger,
-.historyGrid header .danger svg {
-	color: #ff98a4;
 }
 .messages,
 .stepList {
@@ -154,13 +141,6 @@
 	border-radius: 6px;
 	background: #101720;
 }
-.stepList > div > button {
-	display: grid;
-	gap: 6px;
-	width: 100%;
-	padding: 9px 10px;
-	grid-template-columns: minmax(0, 1fr);
-}
 .stepList b {
 	font:
 		12px "JetBrains Mono Variable",
@@ -218,6 +198,31 @@
 	text-transform: capitalize;
 	font-size: 12px;
 }
+.stepList > div > button {
+	display: grid;
+	gap: 6px;
+	width: 100%;
+	padding: 9px 10px;
+	grid-template-columns: minmax(0, 1fr);
+}
+.threadRow[aria-pressed="true"],
+.stepList button[aria-expanded="true"] {
+	background: #112e30;
+	box-shadow: inset 3px 0 var(--mint);
+}
+.threadRow:hover,
+.stepList button:hover {
+	background: #1b262f;
+}
+.stepList button svg {
+	display: inline-block;
+	vertical-align: middle;
+	color: var(--muted);
+}
+.danger,
+.historyGrid header .danger svg {
+	color: #ff98a4;
+}
 @media (max-width: 1250px) {
 	.historyGrid,
 	.threadGrid {
@@ -225,8 +230,8 @@
 	}
 	.historyGrid.hasThread > .panel,
 	.historyWelcome,
-	.showChat > .panel:last-child:not(:first-child),
-	.showTrace > .panel:first-child {
+	.showTrace > .panel:first-child,
+	.showChat > .panel:last-child:not(:first-child) {
 		display: none;
 	}
 	.historyBack {
@@ -308,20 +313,15 @@
 	background: #19232e;
 	overflow-wrap: anywhere;
 }
-.stepList > div > button:focus-visible,
-.traceTabs button:focus-visible {
+.traceTabs button:hover {
+	color: var(--mint);
+}
+.traceTabs button:focus-visible,
+.stepList > div > button:focus-visible {
 	outline: 2px solid var(--mint);
 	outline-offset: -3px;
 }
 
-.traceTabs button:hover {
-	color: var(--mint);
-}
-.stepList button svg {
-	display: inline-block;
-	vertical-align: middle;
-	color: var(--muted);
-}
 .stepList button[aria-expanded="true"] svg {
 	transform: rotate(90deg);
 	color: var(--mint);
