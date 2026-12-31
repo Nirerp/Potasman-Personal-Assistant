@@ -1,6 +1,7 @@
 """Allowlisted runtime capabilities. Prompt text never grants permissions."""
 
 import re
+import time
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,7 +21,13 @@ class SkillSpec:
     name: str
     tools: tuple[ToolSpec, ...]
 
+    @property
+    def has_prompt(self) -> bool:
+        return model in self.tools or self.name == "research-verify"
+
     def instructions(self) -> str:
+        if not self.has_prompt:
+            raise ValueError("Deterministic tool has no model prompt")
         return (
             (Path(__file__).with_name("skills") / self.name / "SKILL.md")
             .read_text()
@@ -65,13 +72,10 @@ SKILLS = {
         "gmail-search": (model,),
         "google-gmail": (workspace,),
         "google-calendar": (workspace,),
-        "attachment-analysis": (parse, render),
-        "context-resolution": (memory,),
         "spreadsheet-analysis": (parse, render),
         "import-confirmation": (parse, ledger),
         "conversation": (model,),
         "intent-recognition": (model,),
-        "capability-discovery": (),
         "finance-intent": (model,),
         "finance-comparison": (ledger,),
         "finance-budget": (ledger,),
@@ -100,7 +104,6 @@ SKILLS = {
             ToolSpec(n + "_reminder" + ("s" if n == "list" else ""), "private")
             for n in ("create", "list", "update", "cancel", "snooze")
         ),
-        "clarification": (),
     }.items()
 }
 ALIASES = {"research": "merchant-research", "insights": "financial-insights"}
@@ -122,14 +125,17 @@ def authorize(skill: str, tool: ToolSpec) -> bool:
 T = TypeVar("T")
 
 
+def require(skill: str, name: str) -> None:
+    if not authorize(skill, ToolSpec(name, "private")):
+        raise PermissionError
+
+
 def invoke(skill: str, tool: ToolSpec, action: Callable[..., T], *args, **kwargs) -> T:
     if not authorize(skill, tool):
         raise ValueError("tool budget")
     from . import history
 
     with observe.stage("skill.invoke", skill=skill):
-        import time
-
         start = time.monotonic()
         result = action(*args, **kwargs)
         history.tool_result(skill, tool.name, tool.scope, start, result)

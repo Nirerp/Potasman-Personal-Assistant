@@ -11,6 +11,8 @@ from typing import Literal
 
 from . import dialogue, intelligence, observe, runtime, spending
 from .charts import INK, PALETTE
+from .identity import memory_enabled
+from .language import is_hebrew
 from .store import Store, now
 
 
@@ -51,7 +53,7 @@ def parse_rows(text: str) -> list[list]:
 
 def chart_type(q: str, rows: list) -> str:
     for kind, pattern in (
-        ("donut", "pie|donut|עוגה"),
+        ("donut", r"\b(?:pies?|donuts?)\b|עוגה"),
         ("scatter", "scatter|פיזור"),
         ("stacked", "stacked|מוערם"),
         ("grouped", "grouped|מקובץ"),
@@ -166,7 +168,7 @@ def pdf(req: ArtifactRequest, image: bytes | None = None) -> bytes:
     from weasyprint import HTML
 
     def direction(value: str) -> str:
-        return "rtl" if re.search("[א-ת]", value) else "ltr"
+        return "rtl" if is_hebrew(value) else "ltr"
 
     esc = html.escape
     doc = """<meta charset=utf-8><style>
@@ -206,8 +208,8 @@ def build(db: Store, q: str) -> tuple[ArtifactRequest, bytes | None, bytes | Non
     head, _, body = q.strip().partition("\n")
     wants_pdf = bool(re.search("pdf|מסמך", head, re.I))
     graph = bool(re.search("chart|graph|plot|גרף|תרשים", head, re.I))
-    enabled = db.get("context/settings", {}).get("enabled", True)
-    he = bool(re.search("[א-ת]", head))
+    enabled = memory_enabled(db)
+    he = is_hebrew(head)
     title = "נתונים" if he else "Data"
     previous = (
         db.get("context/series", {})

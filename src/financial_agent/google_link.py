@@ -198,10 +198,6 @@ def release_subject(db: Store, subject: str) -> None:
     db.registry_root.update_atomic("system/google_subjects", release)
 
 
-def start(db: Store, service: str, *, bot: str = "", task: str = "") -> str:
-    return choices(db, [service], bot=bot, task=task)[service]
-
-
 def choices(
     db: Store,
     services: list[str],

@@ -175,6 +175,7 @@ def overview(rows: list[dict], hours: float, end: str) -> dict:
 
 
 def usage(rows: list[dict], db: Store) -> dict:
+    from . import runtime
     from .intelligence import budget
 
     current = db.get("usage/" + stamp()[:7], {"calls": 0, "usd": 0, "search": 0})
@@ -188,8 +189,9 @@ def usage(rows: list[dict], db: Store) -> dict:
             r.get("prompt_tokens", 0) + r.get("completion_tokens", 0) for r in completed
         ),
         searches=sum(
-            r.get("stage") == "model.call" and r.get("skill") == "web-research"
+            runtime.search in spec.tools
             for r in calls
+            if (spec := runtime.SKILLS.get(r.get("skill")))
         ),
         budget=budget(current),
         fallbacks=sum(r.get("outcome") == "fallback" for r in completed),

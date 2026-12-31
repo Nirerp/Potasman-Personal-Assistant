@@ -129,16 +129,12 @@ def describe(row: dict, info: dict, he: bool) -> str:
         reason += " · " + (ledger.CATS[info["category"]] if he else info["category"])
     if info.get("cached"):
         reason = ("בדיקה קודמת · " if he else "Earlier check · ") + reason
-    amount = (
-        ledger.money(row["amount"])
-        if row["currency"] == "ILS"
-        else f"{row['amount'] / 100:.2f} {row['currency']}"
-    )
+    amount = ledger.money(row["amount"], row["currency"])
     merchant = " ".join(row["merchant"].split())[:100]
     return f"{merchant} · {amount} · {row['date']}\n{reason}"
 
 
-def remember(db: Store, row: dict, info: dict) -> str:
+def remember(db: Store, row: dict) -> str:
     code = row["id"][:10]
     db.put(
         "questions/" + code,
@@ -147,8 +143,6 @@ def remember(db: Store, row: dict, info: dict) -> str:
             open=True,
             expires=time.time() + 900,
             session=identity.session(db),
-            lookup=info["status"],
-            suggestion=info.get("category"),
         ),
     )
     return code
@@ -165,7 +159,7 @@ def ask(db: Store, row: dict) -> None:
         return
     he = identity.preferences(db)["language"] == "he"
     info = lookup(db, row)
-    remember(db, row, info)
+    remember(db, row)
     text = describe(row, info, he) + (
         "\nמה קנית שם? אפשר לענות כאן עם שם העסק והקטגוריה, למשל סופר או דלק."
         if he
@@ -209,7 +203,7 @@ def batch(db: Store, rows: list[dict], ident: str, *, proactive=True) -> None:
         info = seen[name]
         code = row["id"][:10]
         if not db.get("questions/" + code):
-            remember(db, row, info)
+            remember(db, row)
         if len(lines) < 5 and not any(r[0] == name for r in lines):
             lines.append(
                 (

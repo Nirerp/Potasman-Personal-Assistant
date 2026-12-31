@@ -120,3 +120,10 @@ def test_callback(tmp_path, monkeypatch):
     assert callback(43, "/documents all 0").status_code == 403
     assert callback(42, "/documents all 0").json()["status"] == "done"
     store.cache_clear()
+
+
+def test_month_boundaries(box):
+    db = box[0]
+    assert a.command(db, "send the report again, maybe as pdf", {}) == "/documents"
+    for text in ("send May 2025 report again", "שלח שוב דוח למאי 2025"):
+        assert a.command(db, text, {}) == "/document 2025-05"

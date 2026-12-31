@@ -240,7 +240,7 @@ export function Events({
 						onClick={async () => {
 							try {
 								await navigator.clipboard.writeText(
-									"Investigate this event using diagnose-incident. " +
+									"Investigate this event using the diagnostics guide. " +
 										JSON.stringify(event),
 								);
 								feedback("Copied");

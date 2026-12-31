@@ -51,3 +51,32 @@ def test_memory(tmp_path, monkeypatch):
     db.put("context/topic", dict(expires=1))
     d.clean(db)
     assert not db.get("context/topic") and not d.recent(db)
+
+
+def test_forget_all_clears_only_unfinished_work(tmp_path):
+    db = Store(tmp_path)
+    drafts = ("context/reminder", "context/budget_edit")
+    saved = (
+        "reminders/scheduled",
+        "transactions/paid",
+        "goals/setup",
+        "documents/saved",
+        "google/link",
+    )
+    for path in drafts + saved:
+        db.put(path, {"kept": True})
+    d.control(db, "/memory off")
+    d.control(db, "שכח הכל")
+    assert all(db.get(path) for path in drafts)
+    d.control(db, "/forget confirm")
+    assert not any(db.get(path) for path in drafts)
+    assert all(db.get(path) for path in saved)
+
+
+def test_expired_drafts_are_swept(tmp_path):
+    db = Store(tmp_path)
+    db.put("context/budget_edit", {"expires": 1})
+    db.put("context/reminder", {"expires": 1e12})
+    d.clean(db)
+    assert not db.get("context/budget_edit")
+    assert db.get("context/reminder")

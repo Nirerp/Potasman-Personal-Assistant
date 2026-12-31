@@ -42,9 +42,12 @@ class Store:
             self.bucket = storage.Client().bucket(os.environ["BUCKET"])
         else:
             self.root = Path(root or ".data") / self.owner
-            self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-            with self.conn() as c:
-                c.execute("CREATE TABLE IF NOT EXISTS docs (k TEXT PRIMARY KEY,v TEXT)")
+            self._initialize_local()
+
+    def _initialize_local(self) -> None:
+        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with self.conn() as c:
+            c.execute("CREATE TABLE IF NOT EXISTS docs (k TEXT PRIMARY KEY,v TEXT)")
 
     def scoped(self, user: "UserContext") -> "Store":
         if self.owner != "personal" or not re.fullmatch(r"[a-f0-9]{32}", user.uid):
@@ -56,9 +59,7 @@ class Store:
             db.db = self.client.collection("users").document(user.uid)
         else:
             db.root = self.root.parent / user.uid
-            db.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-            with db.conn() as c:
-                c.execute("CREATE TABLE IF NOT EXISTS docs (k TEXT PRIMARY KEY,v TEXT)")
+            db._initialize_local()
         return db
 
     def object_key(self, k: str) -> str:
@@ -207,15 +208,7 @@ class Store:
             ]
 
     def report_ids(self) -> list[str]:
-        if self.cloud:
-            return [doc.id for doc in self.db.collection("reports").stream()]
-        with self.conn() as connection:
-            return [
-                row[0].split("/")[1]
-                for row in connection.execute(
-                    "SELECT k FROM docs WHERE k LIKE 'reports/%'"
-                )
-            ]
+        return [path.split("/")[1] for path in self.keys("reports")]
 
     def update_atomic(self, path: str, change: Callable[[dict], T]) -> T:
         """Run a pure read/modify/write callback, returning its result after commit."""

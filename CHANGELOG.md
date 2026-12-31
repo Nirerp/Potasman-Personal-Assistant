@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.5
+
+- Fix spreadsheet totals, pie chart detection, report month matching and Hebrew electronics classification.
+- Count grounded model attempts in Operations, clarify Calendar errors and format foreign amounts consistently.
+- Aggregate signed category totals directly in Python and remove Polars.
+- Clear unfinished reminder and budget drafts after confirmed forget-all requests. Preserve saved reminders and financial settings.
+- Remove unused agent fields, duplicated storage logic and redundant read branches.
+- Separate model instructions from deterministic permissions and retire 19 unused prompt files.
+- Share memory checks, Hebrew detection, statement defaults and allowance logic. Show search availability for the actual rollout and outstanding reservations.
+- Prevent typed messages from changing Google AI permissions or confirming disconnect.
+- Show readable bilingual Google results, event changes and guest lists. Refuse unsafe approval previews.
+- Update dashboard branding, local setup, specialist configuration and troubleshooting instructions.
+
 ## v0.1.4
 
 - In full Research mode, answer everyday comparisons in English and Hebrew without automatically searching Google. Explicit requests for sources and current facts still use search.

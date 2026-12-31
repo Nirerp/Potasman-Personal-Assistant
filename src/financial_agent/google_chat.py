@@ -9,6 +9,7 @@ import httpx
 from . import archive, household, identity, observe
 from . import google_intent as intent
 from . import google_link as g
+from .language import is_hebrew
 from .store import Store, key
 
 COMMANDS = ("/connect", "/connections", "/google", "/disconnect", "/nx g_")
@@ -97,7 +98,7 @@ def welcome(db: Store) -> None:
 
 
 def hebrew(db: Store, q: str = "") -> bool:
-    if re.search("[א-ת]", q):
+    if is_hebrew(q):
         return True
     if q and not q.startswith("/") and re.search("[a-z]", q, re.I):
         return False
@@ -501,35 +502,46 @@ def command(db: Store, q: str, callback: bool = False) -> None:
         and intent.REMOVE.search(q)
     ):
         cmd = "/disconnect"
-    if cmd == "info" and callback and g.link(db):
+    if callback and cmd == "info":
+        if not g.link(db):
+            return menu(db)
         text, buttons = ai_choice(db, hebrew(db, q))
         return say(db, text, [buttons])
-    if cmd in ("/disconnect", "disconnect", "info"):
+    if cmd == "/disconnect" or (callback and cmd == "disconnect"):
         nonce = secrets.token_hex(10)
-        action = "ai" if cmd == "info" else "unlink"
         db.put(
-            "google/check", dict(action=action, nonce=nonce, expires=time.time() + 300)
+            "google/check",
+            dict(
+                action="unlink",
+                nonce=nonce,
+                version=g.link(db).get("version"),
+                expires=time.time() + 300,
+            ),
         )
-        text = (
-            "Allow minimal content for requested Vertex AI tasks? · לאפשר תוכן מינימלי למשימות שביקשת ב־Vertex AI?"
-            if action == "ai"
-            else "Disconnect all Google services? · לנתק את כל שירותי גוגל?"
+        return say(
+            db,
+            "Disconnect all Google services? · לנתק את כל שירותי גוגל?",
+            [[button("Confirm · אישור", "unlink " + nonce)]],
         )
-        return say(db, text, [[button("Confirm · אישור", action + " " + nonce)]])
-    if cmd.startswith(("ai ", "unlink ")) or cmd == "off":
+    if callback and cmd.startswith("unlink "):
         check = db.get("google/check", {})
-        if cmd != "off" and (
+        if (
             check.get("expires", 0) <= time.time()
-            or cmd != check["action"] + " " + check["nonce"]
+            or check.get("action") != "unlink"
+            or check.get("version") != g.link(db).get("version")
+            or cmd != "unlink " + check["nonce"]
         ):
             return menu(db)
         db.delete("google/check")
-        if cmd.startswith("unlink "):
-            g.disconnect(db)
-            return say(db, "Disconnected · נותק")
+        g.disconnect(db)
+        return say(db, "Disconnected · נותק")
+    if callback and cmd == "off":
+        db.delete("google/check")
         if g.link(db):
-            db.update_atomic(g.PATH, lambda row: row.update(ai=cmd != "off"))
+            db.update_atomic(g.PATH, lambda row: row.update(ai=False))
             db.delete(g.PRIVATE)
+        return menu(db)
+    if callback and cmd.startswith("ai "):
         return menu(db)
     from . import workspace
 

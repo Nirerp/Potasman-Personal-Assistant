@@ -1,11 +1,13 @@
+import base64
 import hashlib
 import json
 import os
 import re
 import secrets
 import time
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile
@@ -13,6 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import AwareDatetime, BaseModel, Field
 
 from . import access, history, identity, observe, tracing
+from .statements import DEFAULT_ALIAS
 from .store import Store, key, now
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -38,8 +41,6 @@ def auth(request: Request):
     elif role == "portal" and os.getenv("PROJECT_ID"):
         access.verify(request.headers.get("x-goog-iap-jwt-assertion", ""))
     else:
-        import base64
-
         if (
             not os.getenv("LOCAL_PASSWORD")
             or request.headers.get("authorization")
@@ -74,7 +75,6 @@ def process(db, e):
 
 
 def _process(db, current, path):
-    e = current
     if current["status"] != "pending":
         observe.emit("worker.process", "duplicate")
         return
@@ -83,7 +83,7 @@ def _process(db, current, path):
     if current["type"] == "chat" and current.get("created", time.time()) < db.get(
         "context/erase", {}
     ).get("before", 0):
-        db.put(path, dict(id=e["id"], type="chat", status="done"))
+        db.put(path, dict(id=current["id"], type="chat", status="done"))
         return
     current["attempts"] = current.get("attempts", 0) + 1
     db.put(path, current)
@@ -151,7 +151,7 @@ def _process(db, current, path):
         if not failed:
             raise HTTPException(503)
         return
-    db.put(path, dict(id=e["id"], status="done", type=e["type"]))
+    db.put(path, dict(id=current["id"], status="done", type=current["type"]))
 
 
 def dispatch(db, e):
@@ -187,8 +187,6 @@ def dispatch(db, e):
             }
         }
         if e.get("timer"):
-            from datetime import UTC, datetime
-
             payload["timer"] = e["timer"]
             task["http_request"]["body"] = json.dumps(payload).encode()
             task["schedule_time"] = datetime.fromtimestamp(e["due"], UTC)
@@ -537,8 +535,6 @@ if role == "worker":
 
 
 if role in ("portal", "local"):
-    from pathlib import Path
-
     from . import dashboard
 
     app.include_router(dashboard.router(store), dependencies=[Depends(auth)])
@@ -615,7 +611,7 @@ if role in ("portal", "local"):
         file: UploadFile,
         provider: Literal["leumi", "isracard"] = Form(),
         period: str = Form(),
-        alias: str = Form("personal-mastercard"),
+        alias: str = Form(DEFAULT_ALIAS),
         total: int | None = Form(None),
     ):
         access.require_running()

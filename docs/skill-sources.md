@@ -15,7 +15,7 @@ These are research references. Potasman uses original bilingual prompts and its 
 
 ### Calendar v1
 
-Original bilingual Calendar prompts follow the Apache-2.0 Google Workspace CLI [agenda](https://github.com/googleworkspace/cli/tree/main/skills/gws-calendar-agenda), [insert](https://github.com/googleworkspace/cli/tree/main/skills/gws-calendar-insert) and [reschedule](https://github.com/googleworkspace/cli/tree/main/skills/recipe-reschedule-meeting) workflows. Potasman uses delegated MCP on the primary calendar, with local date checks and no CLI credentials. Test with the calendar-evaluation development skill. The baseline and read modes each completed 120 synthetic checks. These checks mock model decisions.
+Original bilingual Calendar prompts follow the Apache-2.0 Google Workspace CLI [agenda](https://github.com/googleworkspace/cli/tree/main/skills/gws-calendar-agenda), [insert](https://github.com/googleworkspace/cli/tree/main/skills/gws-calendar-insert) and [reschedule](https://github.com/googleworkspace/cli/tree/main/skills/recipe-reschedule-meeting) workflows. Potasman uses delegated MCP on the primary calendar, with local date checks and no CLI credentials. Run the offline Calendar scenarios with `make eval-calendar`. The baseline and read modes each completed 120 synthetic checks. These checks mock model decisions.
 
 Calendar v1 scheduling, recurrence and RSVP follow the same sources above. The full suite passes 120 synthetic scenarios.
 

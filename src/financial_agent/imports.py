@@ -10,12 +10,15 @@ from dataclasses import asdict
 import httpx
 
 from . import archive, attachments, statements
+from .identity import memory_enabled
 from .intent import FileReference
 from .ledger import money
+from .statements import DEFAULT_ALIAS as ALIAS
+from .statements import PROVIDERS
 from .store import Store, key, now
 
 PATH = "context/import"
-ALIAS = "personal-mastercard"
+
 ASK = "Reply with the provider and billing month, e.g. Isracard 2026-01 · יש לציין מקור וחודש חיוב, למשל לאומי 2026-01"
 EXPIRED = "Expired or unavailable. Reply to the original file. · האישור לא תקף, השיבו לקובץ המקורי."
 BLOCKED = "No import. Check the file, billing month and row warnings. · הייבוא לא בוצע. בדקו את הקובץ, החודש והשורות."
@@ -32,9 +35,7 @@ def details(q: str) -> tuple[str, str] | None:
     if len(providers) != 1 or len(periods) != 1:
         return None
     provider = providers.pop()
-    return {"ישראכרט": "isracard", "לאומי": "leumi"}.get(
-        provider, provider
-    ), periods.pop()
+    return PROVIDERS.get(provider, provider), periods.pop()
 
 
 def strict(data: bytes, ref: FileReference, provider: str, period: str) -> list:
@@ -56,7 +57,7 @@ def prepare(db: Store, e: dict, ref: FileReference) -> None:
     selected = details(e["question"])
     pending = dict(ref=asdict(ref), expires=ref.expires)
     if not selected:
-        if db.get("context/settings", {}).get("enabled", True):
+        if memory_enabled(db):
             db.put(PATH, pending)
         prompt = (
             ASK

@@ -9,6 +9,15 @@ from typing import Callable, TypeVar
 
 from .store import Store, key
 
+# Personalization can be disabled while an explicit action is pending.
+TOPICS = ("import", "last", "topic", "research", "series", "finance", "selection")
+PERSONALIZATION = TOPICS + ("turns", "uploads")
+PENDING = ("confirm", "pending")
+DRAFTS = ("budget_edit", "reminder")
+# Upload and turn records have independent retention formats.
+EXPIRING = TOPICS + PENDING + DRAFTS
+SESSION_KEYS = PERSONALIZATION + PENDING + DRAFTS + ("thread",)
+
 REGISTRY = "system/household"
 OWNER = "personal"
 CONSENT = 1
@@ -164,27 +173,9 @@ def reset(db: Store, event_id: str) -> None:
             user["session"] = number
 
         edit(db.registry_root, advance)
-    docs = {
-        "context/" + name: {}
-        for name in (
-            "turns",
-            "last",
-            "topic",
-            "research",
-            "uploads",
-            "import",
-            "series",
-            "finance",
-            "budget_edit",
-            "selection",
-            "confirm",
-            "pending",
-            "thread",
-        )
-    }
+    docs = {"context/" + name: {} for name in SESSION_KEYS}
     docs.update(
         {
-            "context/reminder": {},
             "google/resume": {},
             "google/session": {},
             "google/mode": {},
@@ -230,3 +221,7 @@ def preferences(db: Store) -> dict:
         notify=True,
     )
     return {**defaults, **db.get("context/profile", {})}
+
+
+def memory_enabled(db: Store) -> bool:
+    return db.get("context/settings", {}).get("enabled", True)

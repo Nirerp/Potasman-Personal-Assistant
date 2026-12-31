@@ -11,9 +11,8 @@ from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
 from . import access, statements
 from .dashboard import private, status
 from .finance_ui import period as billing_period
+from .statements import DEFAULT_ALIAS as ALIAS
 from .store import Store, key
-
-ALIAS = "personal-mastercard"
 
 
 def router(store: Callable[[], Store], upload: Callable) -> APIRouter:

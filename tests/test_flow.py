@@ -574,3 +574,24 @@ def test_conflicting_statement_preview_and_late_job(context):
     assert post("statements", "Fuel").json()["status"] == "done"
     assert post("dashboard/preview", "Market", control="13").status_code == 422
     assert db.all("transactions") == before and len(before) == 1
+
+
+def test_preview_with_warnings_skips_pdf(context, monkeypatch):
+    from financial_agent import agent, attachments, reports
+
+    _, db = context
+    data = b"date,merchant,amount\n01/11/2026,Test,100\n,Test,5\n"
+    monkeypatch.setattr(attachments, "download", lambda _: data)
+    monkeypatch.setattr(reports, "render", lambda s: pytest.fail("unnecessary PDF"))
+    e = attachments.attachment_event(
+        "warn", dict(file_name="a.csv", file_id="x", file_size=len(data)), "/analyze"
+    )
+    agent.run(db, dict(e, output="pdf"))
+    assert any("resolve row warnings" in m["text"] for m in db.all("messages"))
+
+
+def test_foreign_amount_format():
+    from financial_agent.ledger import money
+
+    assert money(-120, "EUR") == "-1.20 EUR"
+    assert money(123456, "ILS") == money(123456) == "₪1,234.56"

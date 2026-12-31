@@ -10,6 +10,11 @@ from decimal import Decimal, InvalidOperation
 from . import archive, artifacts, file_context, observe, statements
 from .store import Store
 
+NON_ADDITIVE = (
+    r"(?<![a-z])(?:rates?|percent(?:ages?)?|temperatures?)(?![a-z])|%|אחוז|טמפרטורה"
+)
+AVERAGE = rf"(?<![a-z])(?:averages?|means?)(?![a-z])|ממוצע|{NON_ADDITIVE}"
+
 
 class Clarify(ValueError):
     """Safe user-facing prompt."""
@@ -198,7 +203,7 @@ def analyse(sheet: Sheet, q: str, he: bool) -> artifacts.ArtifactRequest:
         labels = tr(
             ["min", "max", "mean", "median"], ["מינימום", "מקסימום", "ממוצע", "חציון"]
         )
-        if not re.search(r"(?i)%|rate|percent|temperature|אחוז|טמפרטורה", h[i]):
+        if not re.search(NON_ADDITIVE, h[i], re.I):
             labels.append(tr("sum", "סכום"))
             stats.append(sum(v))
         lines.append(
@@ -226,32 +231,23 @@ def analyse(sheet: Sheet, q: str, he: bool) -> artifacts.ArtifactRequest:
         )
     monthly = bool(re.search(r"\bmonths?\b|חודש", q))
     quarters = re.search("quarter|רבעון", q)
+
+    def find_column(pattern: str, error: str) -> int:
+        for j, heading in enumerate(h):
+            if re.search(pattern, heading.lower()):
+                return j
+        raise Clarify(error)
+
     if monthly:
-        dim = next(
-            (
-                j
-                for j, x in enumerate(h)
-                if re.search("date|month|תאריך|חודש", x.lower())
-            ),
-            None,
+        dim = find_column(
+            "date|month|תאריך|חודש",
+            "Please identify a month or date column · יש לציין עמודת חודש או תאריך",
         )
-        if dim is None:
-            raise Clarify(
-                "Please identify a month or date column · יש לציין עמודת חודש או תאריך"
-            )
     if quarters:
-        dim = next(
-            (
-                j
-                for j, x in enumerate(h)
-                if re.search("date|month|quarter|תאריך|חודש|רבעון", x.lower())
-            ),
-            None,
+        dim = find_column(
+            "date|month|quarter|תאריך|חודש|רבעון",
+            "Provide a date or quarter column · יש לבחור עמודת תאריך או רבעון",
         )
-        if dim is None:
-            raise Clarify(
-                "Provide a date or quarter column · יש לבחור עמודת תאריך או רבעון"
-            )
     groups = defaultdict(list)
     for n, row in enumerate(rows, 1):
         label = row[dim] if dim is not None else str(n)
@@ -279,7 +275,7 @@ def analyse(sheet: Sheet, q: str, he: bool) -> artifacts.ArtifactRequest:
             number(row[idx]) if idx is not None else Decimal(1)
         )
     mean = re.search(
-        "average|mean|ממוצע|rate|percent|%|אחוז|temperature",
+        AVERAGE,
         q + " " + (h[idx].lower() if idx is not None else ""),
     )
     median = bool(re.search("median|חציון", q))

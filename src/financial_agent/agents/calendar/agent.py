@@ -188,7 +188,11 @@ def read(state: State) -> dict:
     elif p.action == "open":
         ref = s.ctx.get("selected", {})
         text = (
-            w.describe(s.read("get_event", dict(eventId=ref["id"]))) if ref else w.ASK
+            w.google_details.open_item(
+                s.read("get_event", dict(eventId=ref["id"])), s.he
+            )
+            if ref
+            else w.ASK
         )
     elif p.action == "list_events":
         with observe.stage("calendar.agenda"):
@@ -309,7 +313,7 @@ def run(db, row, ctx, p, initial, he, keep=""):
             w.save(db, scope.version, s.ctx, session=initial)
             return w.say(db, result.text)
     except (ValueError, KeyError):
-        return w.say(db, PARTIAL)
+        return w.say(db, PARTIAL if p.action == "suggest_time" else w.ASK)
     finally:
         active.reset(token)
 

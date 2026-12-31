@@ -1,5 +1,6 @@
 """Owner-scoped archive and explicit Telegram delivery."""
 
+import calendar
 import os
 import re
 import time
@@ -9,6 +10,8 @@ from typing import Literal
 import httpx
 
 from . import identity, observe
+from .identity import memory_enabled
+from .language import is_hebrew
 from .store import Store, key, now
 
 
@@ -68,7 +71,7 @@ def save(db: Store, rid: str, title: str, data: bytes, period: str = "") -> dict
         now().isoformat(),
         path,
         len(data),
-        "he" if re.search("[א-ת]", title) or period else "en",
+        "he" if is_hebrew(title) or period else "en",
         period,
     )
     db.put("documents/" + rid, asdict(doc))
@@ -106,7 +109,7 @@ def send(db: Store, event_id: str, doc: dict) -> None:
 
     history.delivered("[PDF] " + doc["title"], res.json()["result"]["message_id"])
     db.put(k, dict(id=doc["id"], telegram=res.json()["result"]["message_id"]))
-    if db.get("context/settings", {}).get("enabled", True):
+    if memory_enabled(db):
         db.put("context/selection", dict(id=doc["id"], expires=time.time() + 86400))
 
 
@@ -250,8 +253,6 @@ def command(db: Store, q: str, e: dict) -> str | None:
     if re.search("again|resend|שוב|שלח מחדש", q) and re.search(
         "report|pdf|document|דוח|מסמך", q
     ):
-        import calendar
-
         date = re.search(r"20\d\d-\d\d", q)
         if date:
             return "/document " + date[0]
@@ -271,7 +272,7 @@ def command(db: Store, q: str, e: dict) -> str | None:
             "דצמבר",
         ]
         for i, name in enumerate(calendar.month_name):
-            if i and (name.lower() in q or hebrew[i] in q):
+            if i and (re.search(rf"\b{name}\b", q, re.I) or hebrew[i] in q):
                 year = re.search(r"20\d\d", q)
                 return f"/document {int(year[0]) if year else now().year - int(i > now().month)}-{i:02d}"
         return "/document that" if re.search("that|this|הזה", q) else "/documents"

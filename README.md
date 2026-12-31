@@ -100,6 +100,9 @@ git clone https://github.com/Nirerp/Potasman-Personal-Assistant.git
 cd Potasman-Personal-Assistant
 uv python install 3.13
 uv sync --frozen
+(cd frontend && npm ci && npm run build)
+mkdir -p src/financial_agent/nexus
+cp -R frontend/dist/. src/financial_agent/nexus/
 make dev
 ```
 
@@ -109,17 +112,10 @@ Open [localhost:8080](http://127.0.0.1:8080). Sign in as **owner** using the gen
 
 ```bash
 cd frontend
-npm ci
 npm run dev
 ```
 
-Visit [the synthetic preview](http://127.0.0.1:5173), select **Spending** or click an operation to inspect its trace. Stop with Ctrl+C. This preview runs independently of the local portal. To serve the compiled dashboard from the Python app, run the following from the repository root, then restart the sandbox.
-
-```bash
-(cd frontend && npm run build)
-mkdir -p src/financial_agent/nexus
-cp -R frontend/dist/. src/financial_agent/nexus/
-```
+Visit [the synthetic preview](http://127.0.0.1:5173), select **Spending** or click an operation to inspect its trace. Stop with Ctrl+C. This preview runs independently of the local portal. The build and copy steps above install the dashboard on port 8080. Repeat them after changing the frontend. Without the compiled files, the Python portal serves the older statement form, also available at `/legacy`.
 
 **Check your setup.** A password prompt on port 8080 is expected. The examples appear on port 5173. If the page is blank, confirm the terminal shows the same port and that you started Vite inside `frontend`. Stop Vite with Ctrl+C and run `make local-stop` from the project root. You can stop here.
 
@@ -194,6 +190,8 @@ Configure a **separate OAuth client** for delegated Google access using [these i
 
 ### AI and agent settings
 
+**Specialists start off.** The bot uses its basic handlers until you enable a domain. In Firestore, open `users/personal/system`. For `gmail_agent`, `calendar_agent` or `finance_agent`, set the string field `mode` to `reads` for an owner trial. After checking previews, choose `full` for proposals. For `research_agent`, start with `audience` set to `owner` and `mode` set to `single` or `full`. Set `mode` to `legacy` to roll back. These switches grant no account permissions.
+
 The worker uses LiteLLM with `vertex_ai/gemini-3.5-flash-lite` by default. Confirm model availability for your project. Private Google processing stays on Vertex and grounded search requires a compatible Google model. For other roles, configure a compatible model and its provider credentials on the worker only. See [configuration and switches](docs/deployment.md#8-configuration-reference).
 
 ### Apple Pay and statements
@@ -240,7 +238,7 @@ Planned work includes WhatsApp, weekly meeting briefings, a dedicated Conversati
 
 ## Contributing and permission
 
-**v0.1.3 test snapshot** · 379 Python tests passed with 87.66% line coverage. See [how to reproduce the checks](docs/ci.md). The synthetic suites exercise routing and safeguards. They do not measure live model quality.
+Run [the reproducible checks](docs/ci.md) on your checkout. The optional paid comparison in `evals/live.py` is a time-limited pilot with a cutoff of 31 December 2026. Offline tests and normal bot operation do not depend on it. The synthetic suites exercise routing and safeguards. They do not measure live model quality.
 
 A useful first contribution can be as small as a Hebrew phrase the bot misunderstands, a clearer setup step or a synthetic statement that reproduces a parsing bug. Please leave real emails, account details, bot tokens and financial records out of issues and pull requests.
 

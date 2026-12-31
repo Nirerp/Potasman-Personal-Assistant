@@ -322,3 +322,14 @@ def test_research_household_delivery(bot, monkeypatch):
     send(22, "news today")
     assert calls[-1][0] == "web-research"
     assert db.get("preferences/research") == dict(city="Kfar Saba")
+
+
+@pytest.mark.parametrize("request_text", ["שכח הכל", "forget everything"])
+def test_forget_prompt_precedes_reminder_draft(bot, request_text):
+    root, send, out = bot
+    root.put("context/reminder", {"expires": 1e12, "text": "demo"})
+    send(11, request_text)
+    assert root.get("context/confirm", {}).get("expires")
+    assert root.get("context/reminder")
+    send(11, "/forget confirm")
+    assert not root.get("context/reminder")

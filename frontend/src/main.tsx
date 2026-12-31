@@ -205,12 +205,12 @@ function App() {
 		<>
 			<aside>
 				<div className="brand">
-					<svg aria-hidden="true" viewBox="0 0 34 34">
+					<svg aria-hidden="true" viewBox="0 0 128 128">
 						<path
-							d="M3 28V6L11 2L23 20V6L31 2V28L23 32L11 14V28Z"
+							d="M27 47a22 22 0 0 1 22-22h30a24 24 0 0 1 24 24v17a24 24 0 0 1-24 24H56l-24 16a3 3 0 0 1-5-3z"
 							fill="#2dd4bf"
 						/>
-						<path d="M11 2L23 20V32L11 14Z" fill="#9cf6e5" />
+						<path d="M47 42l18-6 18 6v13q0 16-18 24-18-8-18-24z M65 46a6 6 0 0 0-3 11v9h6v-9a6 6 0 0 0-3-11" fill="#102129" />
 					</svg>
 					Potasman
 				</div>

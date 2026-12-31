@@ -22,7 +22,6 @@ class Query(Contract):
         "categorize",
         "remember",
     ]
-    language: Literal["he", "en"] = "he"
 
 
 def mode(db: Store) -> str:

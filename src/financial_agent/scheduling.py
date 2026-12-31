@@ -219,7 +219,6 @@ def advance(db: Store, row: dict, now: float) -> None:
 
 
 def fire(db: Store, now: float, ident: str = "", version: str = "") -> None:
-    from . import reminders
 
     if ident:
         requested = db.get("timers/" + ident, {})
@@ -242,12 +241,12 @@ def fire(db: Store, now: float, ident: str = "", version: str = "") -> None:
         if now - row["due"] >= 900:
             late.append(row)
         else:
-            deliver(db, [row], now, reminders.send)
+            deliver(db, [row], now)
     for i in range(0, len(late), 3):
-        deliver(db, late[i : i + 3], now, reminders.send)
+        deliver(db, late[i : i + 3], now)
 
 
-def deliver(db: Store, rows: list, now: float, send) -> None:
+def deliver(db: Store, rows: list, now: float) -> None:
     claimed = []
 
     def mark(row, status):
@@ -261,7 +260,7 @@ def deliver(db: Store, rows: list, now: float, send) -> None:
         return db.update_atomic("timers/" + row["id"], change)
 
     # Prepare private content before claiming so decryption failures are retryable.
-    from .reminders import content
+    from .reminders import content, send
 
     texts = {r["id"]: content(db, r) for r in rows}
     for row in rows:

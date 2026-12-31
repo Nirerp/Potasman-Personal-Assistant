@@ -5,7 +5,10 @@ import time
 from dataclasses import asdict
 
 from . import capabilities, intent, observe, spending
+from .identity import memory_enabled
 from .intent import ConversationContext, FileReference, Intent
+from .language import is_hebrew
+from .statements import DEFAULT_ALIAS, PROVIDERS
 from .store import Store, now
 
 WINDOW = 900
@@ -13,13 +16,11 @@ PROMPT = "Reply to the file and ask “please analyze this” or use /analyze.\n
 CHOOSE = "Which file? Reply directly to it or upload it again.\nלאיזה קובץ התכוונת? השיבו ישירות לקובץ או העלו אותו שוב."
 
 
-def enabled(db: Store) -> bool:
-    return db.get("context/settings", {}).get("enabled", True)
-
-
 def references(db: Store) -> list[dict]:
     items = db.get("context/uploads", {}).get("items", [])
-    valid = [r for r in items if r["expires"] > time.time()] if enabled(db) else []
+    valid = (
+        [r for r in items if r["expires"] > time.time()] if memory_enabled(db) else []
+    )
     if valid != items:
         db.put("context/uploads", {"items": valid})
     return valid
@@ -33,7 +34,7 @@ def remember_upload(db: Store, e: dict) -> FileReference:
         e.get("created", time.time()) + WINDOW,
     )
     if (
-        enabled(db)
+        memory_enabled(db)
         and ref.expires > time.time()
         and e.get("created", time.time())
         >= db.get("context/erase", {}).get("before", 0)
@@ -63,9 +64,7 @@ def direct(db: Store, e: dict):
         return deliver(
             db,
             e["id"],
-            capabilities.help_text(
-                db, q.lower(), "he" if re.search("[א-ת]", q) else "en"
-            ),
+            capabilities.help_text(db, q.lower(), "he" if is_hebrew(q) else "en"),
             ephemeral=True,
         )
     result = intent.classify(db, q, ConversationContext(ref, direct=True))
@@ -152,7 +151,7 @@ def execute(db: Store, e: dict, result: intent.IntentResult):
     if period and period[0] > str(now().date())[:7]:
         return deliver(db, e["id"], HELP)
     source = provider[1] if provider and period else "preview"
-    source = {"לאומי": "leumi", "ישראכרט": "isracard"}.get(source, source)
+    source = PROVIDERS.get(source, source)
     return attachment(
         db,
         dict(
@@ -163,13 +162,13 @@ def execute(db: Store, e: dict, result: intent.IntentResult):
             provider=source,
             language=result.language,
             output=result.output,
-            alias="personal-mastercard",
+            alias=DEFAULT_ALIAS,
         ),
     )
 
 
 def select(db: Store, e: dict) -> None:
-    if enabled(db) and e.get("expires", 0) > time.time():
+    if memory_enabled(db) and e.get("expires", 0) > time.time():
         db.put(
             "context/last",
             dict(kind="file", file_id=e["file_id"], expires=e["expires"]),
