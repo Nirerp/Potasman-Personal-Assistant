@@ -3,7 +3,8 @@ import { request, workspace } from "./data";
 
 test("report delivery follows the serving environment", () => {
 	expect(workspace("local").label).toBe("Local");
-	expect(workspace("local").reportNote).toContain("Telegram delivery is off");
+	expect(workspace("sandbox").reportNote).toContain("Telegram delivery is off");
+	expect(workspace("local").reportNote).toContain("If Telegram is connected");
 	expect(workspace("preview").reportNote).toContain("No PDF is saved or sent");
 	expect(workspace("portal").reportNote).toContain("If Telegram is connected");
 	expect(workspace().label).toBe("Workspace");

@@ -124,15 +124,16 @@ export function workspace(runtime?: string) {
 				label: "Preview",
 				reportNote: "Sample data only. No PDF is saved or sent.",
 			};
-		case "local":
+		case "sandbox":
 			return {
 				label: "Local",
 				reportNote:
 					"PDFs stay in your local archive. Telegram delivery is off.",
 			};
+		case "local":
 		case "portal":
 			return {
-				label: "Production",
+				label: runtime === "portal" ? "Production" : "Local",
 				reportNote:
 					"PDFs are saved in your archive. If Telegram is connected, you’ll also receive a copy in your private chat.",
 			};

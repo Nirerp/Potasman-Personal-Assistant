@@ -551,7 +551,11 @@ if role in ("portal", "local"):
     def home():
         if (nexus / "index.html").is_file():
             shell = (nexus / "index.html").read_text(encoding="utf-8")
-            runtime = "local" if role == "local" else "portal"
+            runtime = role
+            if role == "local" and not (
+                os.getenv("TELEGRAM_TOKEN") or os.getenv("PROJECT_ID")
+            ):
+                runtime = "sandbox"
             return HTMLResponse(
                 shell.replace('data-runtime="unknown"', f'data-runtime="{runtime}"', 1),
                 headers=headers,
