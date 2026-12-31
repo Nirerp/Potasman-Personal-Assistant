@@ -83,7 +83,9 @@ def test_private_build(monkeypatch, tmp_path):
 
     monkeypatch.setenv("LOCAL_PASSWORD", "test")
     monkeypatch.setattr(api, "nexus", tmp_path)
-    (tmp_path / "index.html").write_text("Potasman")
+    monkeypatch.delenv("TELEGRAM_TOKEN", raising=False)
+    monkeypatch.delenv("PROJECT_ID", raising=False)
+    (tmp_path / "index.html").write_text('<html data-runtime="unknown">Potasman</html>')
     assets = tmp_path / "nexus-assets"
     assets.mkdir()
     (assets / "app.js").write_text("example")
@@ -92,9 +94,15 @@ def test_private_build(monkeypatch, tmp_path):
     c.auth = ("owner", "test")
     response = c.get("/")
     assert (
-        response.text == "Potasman"
+        response.text == '<html data-runtime="sandbox">Potasman</html>'
         and "frame-ancestors 'none'" in response.headers["content-security-policy"]
     )
+    for name in ("TELEGRAM_TOKEN", "PROJECT_ID"):
+        monkeypatch.setenv(name, "configured")
+        assert 'data-runtime="local"' in c.get("/").text
+        monkeypatch.delenv(name)
+    monkeypatch.setattr(api, "role", "portal")
+    assert 'data-runtime="portal"' in c.get("/").text
     assert c.get("/nexus-assets/app.js").text == "example"
     assert c.get("/nexus-assets/app.js.map").status_code == 404
 

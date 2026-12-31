@@ -70,19 +70,19 @@ const date = (seconds: number) =>
 		timeZone: "Asia/Jerusalem",
 	});
 const duration = (n: number) =>
-	n >= 1000 ? (n / 1000).toFixed(2) + " s" : n + " ms";
+	n >= 1000 ? `${(n / 1000).toFixed(2)} s` : `${n} ms`;
 const labels = ["ok", "recovered", "degraded", "failed", "pending"];
 async function read(params: Record<string, unknown>): Promise<Page> {
 	if (import.meta.env.DEV)
 		return (await import("./sampleHistory")).sample(params);
-	return request(base + "list", params);
+	return request(`${base}list`, params);
 }
 function useActions() {
 	const cache = useQueryClient();
 	return useMutation({
 		mutationFn: async (data: object) => {
 			if (preview) throw Error("preview");
-			return request<Privacy>(base + "privacy", data);
+			return request<Privacy>(`${base}privacy`, data);
 		},
 		onSuccess: (prefs) => {
 			cache.setQueryData(["privacy"], prefs);
@@ -103,7 +103,7 @@ export function PrivacyPanel() {
 						bytes: 1048576,
 						turns: 24,
 					})
-				: request<Privacy>(base + "privacy"),
+				: request<Privacy>(`${base}privacy`),
 	});
 	const save = useActions();
 	const d = q.data;
@@ -220,7 +220,7 @@ function TurnOverview({ turn }: { turn: Turn }) {
 	const cost =
 		usage.microUsd === null
 			? "—"
-			: "$" + (usage.microUsd / 1e6).toFixed(6).replace(/0{1,4}$/, "");
+			: `$${(usage.microUsd / 1e6).toFixed(6).replace(/0{1,4}$/, "")}`;
 	const partial = turn.partial || turn.truncated;
 	return (
 		<>
@@ -351,15 +351,15 @@ function Inspector({
 									<small>
 										{s.duration
 											? duration(s.duration)
-											: "+" + duration(s.offset)}
+											: `+${duration(s.offset)}`}
 									</small>
 								</span>
 								<span className="track">
 									<b
 										className={String(s.meta.outcome || "")}
 										style={{
-											width: Math.max(1, (s.duration * 100) / max) + "%",
-											marginLeft: Math.min(99, (s.offset * 100) / max) + "%",
+											width: `${Math.max(1, (s.duration * 100) / max)}%`,
+											marginLeft: `${Math.min(99, (s.offset * 100) / max)}%`,
 										}}
 									/>
 								</span>
@@ -397,7 +397,7 @@ function Thread({
 	const selected = turns.find((t) => t.id === message) ?? turns[0];
 	const del = useActions();
 	return (
-		<div className={"threadGrid " + (inspect ? "showTrace" : "showChat")}>
+		<div className={`threadGrid ${inspect ? "showTrace" : "showChat"}`}>
 			<Panel
 				title="Conversation"
 				action={
@@ -651,7 +651,7 @@ function ConversationList({
 					<RefreshCw size={16} />
 				</button>
 			</form>
-			<div className={"historyGrid " + (id ? "hasThread" : "")}>
+			<div className={`historyGrid ${id ? "hasThread" : ""}`}>
 				<Panel title="Recent threads" action={<History size={17} />}>
 					{q.isLoading ? (
 						<p role="status">Loading activity…</p>

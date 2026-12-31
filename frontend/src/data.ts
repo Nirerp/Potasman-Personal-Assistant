@@ -117,6 +117,36 @@ export const pages = [
 	"Settings",
 ];
 export const preview = import.meta.env.DEV;
+export function workspace(runtime?: string) {
+	switch (runtime) {
+		case "preview":
+			return {
+				label: "Preview",
+				reportNote: "Sample data only. No PDF is saved or sent.",
+			};
+		case "sandbox":
+			return {
+				label: "Local",
+				reportNote:
+					"PDFs stay in your local archive. Telegram delivery is off.",
+			};
+		case "local":
+		case "portal":
+			return {
+				label: runtime === "portal" ? "Production" : "Local",
+				reportNote:
+					"PDFs are saved in your archive. If Telegram is connected, you’ll also receive a copy in your private chat.",
+			};
+		default:
+			return {
+				label: "Workspace",
+				reportNote: "Find generated PDFs in your archive.",
+			};
+	}
+}
+export const currentWorkspace = workspace(
+	preview ? "preview" : document.documentElement.dataset.runtime,
+);
 export const endpoint = (page: string) =>
 	({
 		"Live logs": "logs",
@@ -158,7 +188,7 @@ export async function load(
 ): Promise<Snapshot> {
 	if (import.meta.env.DEV)
 		return (await import("./demo")).demo(page, filters, hours);
-	const path = "/v1/dashboard/" + endpoint(page);
+	const path = `/v1/dashboard/${endpoint(page)}`;
 	if (page === "Transactions") return request(path, { month, ...filters });
 	const params = finance.includes(page)
 		? new URLSearchParams({ month })
@@ -175,9 +205,9 @@ export async function load(
 				),
 			});
 	if (filters.search) params.set("id", filters.search);
-	return request(path + "?" + params);
+	return request(`${path}?${params}`);
 }
 export async function trace(id: string): Promise<Span[]> {
 	if (import.meta.env.DEV) return (await import("./demo")).waterfall();
-	return request("/v1/dashboard/traces/" + id);
+	return request(`/v1/dashboard/traces/${id}`);
 }

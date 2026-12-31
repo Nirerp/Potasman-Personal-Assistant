@@ -24,6 +24,7 @@ import { Chart } from "./chart";
 import { clock, shekel } from "./format";
 import {
 	trace,
+	currentWorkspace,
 	preview,
 	request,
 	type EventRow,
@@ -86,7 +87,7 @@ export function Empty() {
 }
 export function Badge({ state }: { state: string }) {
 	return (
-		<span className={"badge " + state}>
+		<span className={`badge ${state}`}>
 			<i />
 			{state === "ok" ? "Success" : state}
 		</span>
@@ -100,7 +101,7 @@ export function Cards({
 	return (
 		<div className="cards">
 			{items.map(([name, value, note, Icon, series], i) => (
-				<section key={name} className={"card c" + i}>
+				<section key={name} className={`card c${i}`}>
 					<div>
 						<Icon size={16} />
 						{name}
@@ -154,8 +155,8 @@ function Timeline({ id }: { id: string }) {
 					<div className="track">
 						<b
 							style={{
-								marginLeft: ((Date.parse(s.time) - start) * 100) / total + "%",
-								width: (s.duration_ms * 100) / total + "%",
+								marginLeft: `${((Date.parse(s.time) - start) * 100) / total}%`,
+								width: `${(s.duration_ms * 100) / total}%`,
 							}}
 						/>
 					</div>
@@ -216,7 +217,7 @@ export function Events({
 							{incidents
 								? e.count
 								: e.duration_ms != null
-									? e.duration_ms + " ms"
+									? `${e.duration_ms} ms`
 									: "—"}
 						</code>
 						<ChevronRight size={15} />
@@ -308,17 +309,17 @@ export function Overview({
 					],
 					[
 						"Success rate",
-						d.success == null ? "—" : d.success + "%",
+						d.success == null ? "—" : `${d.success}%`,
 						"Completed operations",
 						CheckCircle2,
 					],
 					[
 						"P95 latency",
-						d.p95 == null ? "—" : d.p95 + " ms",
+						d.p95 == null ? "—" : `${d.p95} ms`,
 						"Worker processing",
 						Timer,
 					],
-					["AI spend", "$" + d.cost.toFixed(2), "Estimated · USD", Zap],
+					["AI spend", `$${d.cost.toFixed(2)}`, "Estimated · USD", Zap],
 				]}
 			/>
 			<div className="split">
@@ -398,7 +399,7 @@ export function Bars({
 					<span className="track">
 						<b
 							style={{
-								width: (Math.abs(n) / max) * 100 + "%",
+								width: `${(Math.abs(n) / max) * 100}%`,
 								background: n < 0 ? "#a49aff" : undefined,
 							}}
 						/>
@@ -418,7 +419,7 @@ export function AI({ d }: { d: Snapshot }) {
 					["Model calls", String(d.calls), "In selected window", Bot],
 					["Tokens", d.tokens.toLocaleString(), "Input and output", Layers],
 					["Searches", String(d.searches), "Grounding requests", Globe],
-					["AI spend", "$" + d.cost.toFixed(2), "Estimated · USD", Wallet],
+					["AI spend", `$${d.cost.toFixed(2)}`, "Estimated · USD", Wallet],
 				]}
 			/>
 			<Panel title="Monthly AI limits" action={<Flame size={18} />}>
@@ -426,7 +427,7 @@ export function AI({ d }: { d: Snapshot }) {
 					<strong>{d.budget}%</strong> of the most used allowance ·{" "}
 					{d.fallbacks} fallbacks in this window
 					<div className="track">
-						<b style={{ width: Math.min(100, d.budget) + "%" }} />
+						<b style={{ width: `${Math.min(100, d.budget)}%` }} />
 					</div>
 				</div>
 			</Panel>
@@ -482,7 +483,7 @@ export function Finance({
 						shekel(s.total),
 						s.previous == null
 							? "No comparison"
-							: "Prior " + shekel(s.previous),
+							: `Prior ${shekel(s.previous)}`,
 						Wallet,
 					],
 					["Income", shekel(s.income), "Billing period", Activity],
@@ -545,7 +546,7 @@ export function Transactions({ d }: { d: Snapshot }) {
 						<span>
 							{t.currency === "ILS"
 								? shekel(t.amount)
-								: (t.amount / 100).toFixed(2) + " " + t.currency}
+								: `${(t.amount / 100).toFixed(2)} ${t.currency}`}
 						</span>
 						<ChevronRight size={16} />
 					</button>
@@ -559,7 +560,7 @@ export function Transactions({ d }: { d: Snapshot }) {
 								<dt>{k}</dt>
 								<dd dir="auto">
 									{["amount", "remaining"].includes(k)
-										? (Number(v) / 100).toFixed(2) + " " + selected.currency
+										? `${(Number(v) / 100).toFixed(2)} ${selected.currency}`
 										: v}
 								</dd>
 							</div>
@@ -618,7 +619,7 @@ export function Documents({
 			for (let i = 0; i < 30; i++) {
 				await new Promise((resolve) => setTimeout(resolve, 2000));
 				const status = await request<{ status: string; reason?: string }>(
-					"/v1/dashboard/jobs/" + result.id,
+					`/v1/dashboard/jobs/${result.id}`,
 				);
 				if (status.status === "review") throw Error(status.reason);
 				if (status.status === "done") {
@@ -644,7 +645,7 @@ export function Documents({
 			<Panel title={reports ? "Generate report" : "Import statement"}>
 				<p className="input-note">
 					{reports
-						? "A copy will also be sent to your private Telegram chat."
+						? currentWorkspace.reportNote
 						: "Check the billing month and preview the net total. Without a control total, coverage stays unverified."}
 				</p>
 				<form
@@ -667,7 +668,7 @@ export function Documents({
 									name="start"
 									type="date"
 									required
-									defaultValue={month + "-01"}
+									defaultValue={`${month}-01`}
 								/>
 							</label>
 							<label>
@@ -747,13 +748,13 @@ export function Documents({
 								{!preview && (
 									<>
 										<a
-											href={"/v1/reports/" + r.id + "?format=png"}
+											href={`/v1/reports/${r.id}?format=png`}
 											target="_blank"
 											rel="noreferrer"
 										>
 											Chart
 										</a>
-										<a href={"/v1/reports/" + r.id} download>
+										<a href={`/v1/reports/${r.id}`} download>
 											<FileDown size={16} /> PDF
 										</a>
 									</>

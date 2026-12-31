@@ -9,8 +9,8 @@ export function sample(params: Record<string, unknown>) {
 		"merchant-research",
 	];
 	const items: Turn[] = names.map((name, i) => ({
-		id: "turn" + i,
-		conversation: "thread" + i,
+		id: `turn${i}`,
+		conversation: `thread${i}`,
 		operation: "b".repeat(32),
 		trace: "a".repeat(32),
 		created: Date.now() / 1000 - 90 - i * 1070,
@@ -43,7 +43,7 @@ export function sample(params: Record<string, unknown>) {
 			offset: [0, 6, 36, 38, 2810, 2820, 2826, 6160, 6170][index],
 			duration: [5, 28, 0, 2772, 7, 0, 3334, 8, 260][index],
 			attempt: 1,
-			span: "demo" + index,
+			span: `demo${index}`,
 			parent: "",
 			input: { skill: name },
 			output:
@@ -65,7 +65,7 @@ export function sample(params: Record<string, unknown>) {
 				stage: "model.usage",
 				offset: call.offset + call.duration,
 				duration: 0,
-				span: call.span + "usage",
+				span: `${call.span}usage`,
 				input: {},
 				output: {},
 				meta: {

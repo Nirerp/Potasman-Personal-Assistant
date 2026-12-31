@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.6
+
+- Show Local in the compiled development dashboard and Preview for the sample workspace.
+- Explain where PDFs go in each workspace and when Telegram delivery is available.
+- Resolve frontend lint findings and make warnings fail the frontend check.
+
 ## v0.1.5
 
 - Fix spreadsheet totals, pie chart detection, report month matching and Hebrew electronics classification.

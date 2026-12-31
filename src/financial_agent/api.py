@@ -550,7 +550,16 @@ if role in ("portal", "local"):
     @app.get("/", dependencies=[Depends(auth)])
     def home():
         if (nexus / "index.html").is_file():
-            return FileResponse(nexus / "index.html", headers=headers)
+            shell = (nexus / "index.html").read_text(encoding="utf-8")
+            runtime = role
+            if role == "local" and not (
+                os.getenv("TELEGRAM_TOKEN") or os.getenv("PROJECT_ID")
+            ):
+                runtime = "sandbox"
+            return HTMLResponse(
+                shell.replace('data-runtime="unknown"', f'data-runtime="{runtime}"', 1),
+                headers=headers,
+            )
         return legacy()
 
     @app.get("/nexus-assets/{name}", dependencies=[Depends(auth)])

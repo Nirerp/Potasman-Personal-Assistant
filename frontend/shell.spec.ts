@@ -25,6 +25,7 @@ test("phone navigation, privacy and pause", async ({ page }) => {
 	await expect(page.locator("body")).toContainText("₪");
 	await page.locator(".mobile").getByText("Reports").click();
 	await expect(page.getByText("Generate PDF")).toBeDisabled();
+	await expect(page.locator(".input-note")).toContainText("No PDF is saved or sent");
 	await page.locator(".mobile").getByText("More").click();
 	await page.getByRole("dialog").getByText("Statements").click();
 	await expect(page.getByText("Preview statement")).toBeDisabled();

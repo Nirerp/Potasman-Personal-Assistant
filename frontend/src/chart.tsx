@@ -87,8 +87,8 @@ export function Chart({
 					itemStyle: { color, borderRadius: 3 },
 					areaStyle: {
 						color: new graphic.LinearGradient(0, 0, 0, 1, [
-							{ offset: 0, color: color + "58" },
-							{ offset: 1, color: color + "00" },
+							{ offset: 0, color: `${color}58` },
+							{ offset: 1, color: `${color}00` },
 						]),
 					},
 				},
@@ -118,7 +118,7 @@ export function Chart({
 			ref={ref}
 			className={mini ? "spark" : "plot"}
 			role="img"
-			aria-label={label + " over time " + values.join(", ")}
+			aria-label={`${label} over time ${values.join(", ")}`}
 		/>
 	);
 }

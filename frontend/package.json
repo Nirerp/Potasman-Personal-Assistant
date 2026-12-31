@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "check": "tsc --noEmit && biome lint src",
+    "check": "tsc --noEmit && biome lint --error-on-warnings src",
     "build": "vite build",
     "test": "vitest run src",
     "e2e": "playwright test"
