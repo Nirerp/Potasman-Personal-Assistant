@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.4
+
+- In full Research mode, answer everyday comparisons in English and Hebrew without automatically searching Google. Explicit requests for sources and current facts still use search.
+- Use less reasoning for simple weather requests on the first attempt. Keep source verification and the standard retry.
+- Dispatch events directly in Python and load specialist graphs on demand. Pasted-text PDFs skip chart preferences and saved chart data.
+
 ## v0.1.3 · 2026-12-30
 
 Potasman is a source-available public beta for people who want to run a bilingual Telegram assistant for their own household.

@@ -207,15 +207,11 @@ def build(db: Store, q: str) -> tuple[ArtifactRequest, bytes | None, bytes | Non
     wants_pdf = bool(re.search("pdf|מסמך", head, re.I))
     graph = bool(re.search("chart|graph|plot|גרף|תרשים", head, re.I))
     enabled = db.get("context/settings", {}).get("enabled", True)
-    dark = enabled and any(
-        re.search("dark charts|תרשימים כהים", m["text"], re.I)
-        for m in db.all("memories")
-    )
     he = bool(re.search("[א-ת]", head))
     title = "נתונים" if he else "Data"
     previous = (
         db.get("context/series", {})
-        if enabled and spending.last(db).get("kind") == "series"
+        if not body and enabled and spending.last(db).get("kind") == "series"
         else {}
     )
     if body and graph:
@@ -239,6 +235,10 @@ def build(db: Store, q: str) -> tuple[ArtifactRequest, bytes | None, bytes | Non
         rows = None
     img = None
     if rows:
+        dark = enabled and any(
+            re.search("dark charts|תרשימים כהים", m["text"], re.I)
+            for m in db.all("memories")
+        )
         req = ArtifactRequest(title, rows=rows, kind=chart_type(head, rows), dark=dark)
         img = runtime.invoke("data-visualization", runtime.render, plot, req)
         if enabled:

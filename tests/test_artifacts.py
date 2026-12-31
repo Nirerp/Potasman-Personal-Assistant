@@ -58,3 +58,35 @@ def test_build(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         a.build(db, "graph")
     assert a.parse_rows("A: 1\nB: -2.25") == [["A", 1], ["B", -2.25]]
+
+
+@pytest.mark.parametrize(
+    "question", ["Create a PDF\nSimple example", "צור מסמך PDF\nדוגמה בעברית"]
+)
+def test_pasted_text_pdf_skips_graph_and_model(tmp_path, monkeypatch, question):
+    import sys
+
+    from financial_agent import agent, intelligence, runtime
+    from financial_agent.store import Store
+
+    db = Store(tmp_path)
+    monkeypatch.setitem(sys.modules, "langgraph.graph", None)
+    monkeypatch.delenv("TELEGRAM_TOKEN", raising=False)
+    monkeypatch.setattr(
+        intelligence, "ask", lambda *a, **kw: pytest.fail("unexpected model call")
+    )
+    original_all = db.all
+
+    def read(table):
+        assert table != "memories"
+        return original_all(table)
+
+    monkeypatch.setattr(db, "all", read)
+    before = runtime.current.get()
+    event = dict(type="chat", id="a" * 32, question=question)
+    agent.run(db, event)
+    doc = db.get("documents/" + event["id"])
+    assert db.file(doc["path"]).startswith(b"%PDF")
+    assert runtime.current.get() is before
+    agent.run(db, event)
+    assert len(db.all("documents")) == 1
