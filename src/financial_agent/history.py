@@ -9,6 +9,7 @@ from functools import wraps
 from typing import Callable, Iterator, ParamSpec
 
 from . import observe, tracing
+from .identity import memory_enabled
 from .store import Store, key
 
 TTL = 90 * 86400
@@ -168,7 +169,7 @@ def settings(db: Store) -> dict:
     config = db.get("context/history", {})
     return dict(
         enabled=config.get("enabled", True),
-        memory=db.get("context/settings", {}).get("enabled", True),
+        memory=memory_enabled(db),
         after=config.get("after", 0),
     )
 

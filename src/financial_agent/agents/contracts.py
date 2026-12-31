@@ -21,8 +21,6 @@ class Reference(Contract):
 class AgentRequest(Contract):
     text: str = Field(min_length=1, max_length=4096, repr=False)
     language: Literal["en", "he"]
-    selected: Reference | None = None
-    items: tuple[Reference, ...] = Field(default=(), max_length=10)
 
 
 class AgentResult(Contract):

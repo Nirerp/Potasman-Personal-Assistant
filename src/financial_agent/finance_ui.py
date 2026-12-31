@@ -1,5 +1,6 @@
 """Owner-only billing views. Text filters are accepted only in request bodies."""
 
+import calendar
 from datetime import date
 from typing import Callable
 
@@ -27,7 +28,6 @@ def period(month: str) -> tuple[date, date]:
             raise ValueError
     except ValueError as exc:
         raise HTTPException(422, "Invalid billing month") from exc
-    import calendar
 
     return start, min(
         now().date(), start.replace(day=calendar.monthrange(start.year, start.month)[1])

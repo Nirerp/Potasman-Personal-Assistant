@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 import httpx
 
 from . import observe
+from .statements import DEFAULT_ALIAS, PROVIDERS
 from .store import Store, key, now
 
 LIMIT = 10_000_000
@@ -45,7 +46,7 @@ def attachment_event(ident, doc, question, message_id=0):
             period=None,
             file_id=doc["file_id"],
             ext=ext,
-            alias="personal-mastercard",
+            alias=DEFAULT_ALIAS,
         )
     match = re.fullmatch(
         r"/(analyze|import)\s+(isracard|leumi|ישראכרט|לאומי)\s+(20\d\d-(?:0[1-9]|1[0-2]))",
@@ -57,11 +58,11 @@ def attachment_event(ident, doc, question, message_id=0):
     return dict(
         event,
         action=action,
-        provider={"ישראכרט": "isracard", "לאומי": "leumi"}.get(provider, provider),
+        provider=PROVIDERS.get(provider, provider),
         period=period,
         file_id=doc["file_id"],
         ext=ext,
-        alias="personal-mastercard",
+        alias=DEFAULT_ALIAS,
     )
 
 
@@ -201,7 +202,6 @@ def attachment(db, e):
 
             doc = db.get("documents/" + ident)
             if not doc:
-                _, data = reports.render(s)
                 if issues:
                     return deliver(
                         db,
@@ -209,6 +209,7 @@ def attachment(db, e):
                         "Please resolve row warnings before PDF export · נא לתקן את השורות לפני יצוא"
                         + warning,
                     )
+                _, data = reports.render(s)
                 doc = archive.save(
                     db, ident, f"Preview · {start} – {end}", data, str(start)[:7]
                 )
@@ -230,13 +231,13 @@ def attachment(db, e):
         elif e["period"] is None:
             text += "\nלפי תאריך החיוב בקובץ או תאריך העסקה אם חסר. בעמודת סכום יחידה, סכום חיובי נחשב להוצאה."
         if s["unresolved"]:
-            from .ledger import norm
+            from .ledger import money, norm
 
             text += "\n\nבתי עסק שעדיין דורשים סיווג"
             hashes = []
             for i, m in enumerate(s["unresolved"], 1):
                 hashes.append(key(norm(m["name"])))
-                text += f"\n{i}. {m['name'][:50]} · ₪{m['amount'] / 100:,.2f}"
+                text += f"\n{i}. {m['name'][:50]} · {money(m['amount'])}"
             db.put(
                 "preview_labels/" + ident,
                 {"hashes": hashes, "names": [m["name"][:60] for m in s["unresolved"]]},

@@ -2,11 +2,14 @@
 
 import os
 import re
+import time
 from contextvars import ContextVar
 from functools import lru_cache
 from typing import TypedDict
 
 from ... import dialogue, intelligence, observe, web
+from ...identity import memory_enabled
+from ...language import is_hebrew
 from ...store import Store
 from ..contracts import AgentRequest, AgentResult, ExecutionContext
 from ..registry import REGISTRY, RESEARCH
@@ -109,7 +112,7 @@ def graph():
 
 
 def handle(db: Store, event: dict, q: str, force: bool, rollout: str) -> str | None:
-    he = bool(re.search("[א-ת]", q))
+    he = is_hebrew(q)
     with observe.stage("research.context", context_chars=len(q)):
         request = AgentRequest(text=q, language="he" if he else "en")
     if rollout == "full":
@@ -125,7 +128,6 @@ def handle(db: Store, event: dict, q: str, force: bool, rollout: str) -> str | N
         if not isinstance(resolved, Query):
             return resolved
         return execute(db, event, resolved, rollout, offer)
-    import time
 
     from ... import spending
 
@@ -149,11 +151,8 @@ def handle(db: Store, event: dict, q: str, force: bool, rollout: str) -> str | N
 
 def execute(db, event, query, rollout, offer=False):
 
-    from ... import history, spending
+    from ... import spending
 
-    turn = history.active.get()
-    if turn is not None:
-        turn["research"] = True
     scope = ExecutionContext.capture(db, RESEARCH.version)
     token = active.set((db, scope))
     try:
@@ -167,8 +166,6 @@ def execute(db, event, query, rollout, offer=False):
                 if os.getenv("SEARCH_SUGGESTIONS_REQUIRED") == "1":
                     return web.display(db, event, out["response"])
 
-                import time
-
                 spending.remember(db, "web")
                 if rollout == "full":
                     from .context import offer_city, remember
@@ -177,7 +174,7 @@ def execute(db, event, query, rollout, offer=False):
                         offer_city(db, event, query)
                     else:
                         remember(db, query)
-                elif db.get("context/settings", {}).get("enabled", True):
+                elif memory_enabled(db):
                     db.put(
                         "context/topic",
                         dict(query=query.prompt(), expires=time.time() + 86400),

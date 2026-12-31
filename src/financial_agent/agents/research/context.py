@@ -5,6 +5,7 @@ import secrets
 import time
 
 from ... import identity, spending, web
+from ...identity import memory_enabled
 from ...store import Store, key
 from . import Query, mode
 
@@ -33,12 +34,8 @@ def forecast_only(prompt: str) -> bool:
     )
 
 
-def enabled(db):
-    return db.get("context/settings", {}).get("enabled", True)
-
-
 def get(db):
-    if enabled(db):
+    if memory_enabled(db):
         record = db.get("context/research", {})
         if record.get("expires", 0) > time.time() and record.get(
             "session"
@@ -48,7 +45,7 @@ def get(db):
 
 
 def remember(db, query, **fields):
-    if enabled(db):
+    if memory_enabled(db):
         db.put(
             "context/research",
             dict(
@@ -178,7 +175,7 @@ def resolve(db, request, force):
         ).strip()
     elif possible := ambiguous_place(topic):
         topic = (topic[: possible.start()] + topic[possible.end() :]).strip()
-    elif enabled(db):
+    elif memory_enabled(db):
         city = db.get("preferences/research", {}).get("city", "")
     query = Query(
         topic=topic,
@@ -192,7 +189,7 @@ def resolve(db, request, force):
 
 def require_city(db: Store, query: Query) -> tuple[Query | str, bool]:
     if query.kind == "local" and not query.city:
-        if not enabled(db):
+        if not memory_enabled(db):
             return ("Include a city in your question · נא לציין עיר בשאלה", False)
         remember(db, query, asking=True)
         return (

@@ -5,7 +5,8 @@ import re
 import time
 from dataclasses import asdict, dataclass
 
-from . import intelligence, runtime, spending, web
+from . import identity, intelligence, runtime, spending, web
+from .identity import memory_enabled
 from .store import Store, key
 
 
@@ -44,17 +45,7 @@ def clean(db: Store) -> None:
     for view in db.all("views"):
         if view["expires"] <= time.time():
             db.delete("views/" + view["id"])
-    for name in (
-        "import",
-        "last",
-        "topic",
-        "research",
-        "series",
-        "finance",
-        "selection",
-        "confirm",
-        "pending",
-    ):
+    for name in identity.EXPIRING:
         data = db.get("context/" + name)
         if data and data["expires"] <= time.time():
             db.put("context/" + name, {})
@@ -80,19 +71,12 @@ def forget(db: Store, target: str) -> str:
     for entry in db.all("memories"):
         if target in ("all", entry["id"]):
             db.delete("memories/" + entry["id"])
-    for name in (
-        "import",
-        "last",
-        "uploads",
-        "turns",
-        "topic",
-        "research",
-        "series",
-        "finance",
-        "selection",
-        "confirm",
-        "pending",
-    ):
+    keys = (
+        identity.SESSION_KEYS
+        if target == "all"
+        else identity.PERSONALIZATION + identity.PENDING
+    )
+    for name in keys:
         db.put("context/" + name, {})
     db.put("context/erase", {"before": stamp})
     for e in db.all("events"):
@@ -106,7 +90,7 @@ def forget(db: Store, target: str) -> str:
 
 
 def control(db: Store, q: str) -> str:
-    enabled = db.get("context/settings", {}).get("enabled", True)
+    enabled = memory_enabled(db)
     low = q.lower()
     if low in ("what do you remember about me?", "מה אתה זוכר עליי?") or re.fullmatch(
         r"/memory(?: [1-9]\d{0,5})?", low
@@ -124,17 +108,7 @@ def control(db: Store, q: str) -> str:
     if low in ("/memory off", "/memory on"):
         db.put("context/settings", {"enabled": low.endswith("on")})
         if low.endswith("off"):
-            for name in (
-                "uploads",
-                "import",
-                "last",
-                "turns",
-                "topic",
-                "research",
-                "series",
-                "finance",
-                "selection",
-            ):
+            for name in identity.PERSONALIZATION:
                 db.put("context/" + name, {})
         return low
     match = re.fullmatch(r"(?i)(?:/remember|remember(?: that)?|תזכור|זכור) (.+)", q)
@@ -170,7 +144,7 @@ def converse(db: Store, event: dict) -> str:
     )
     if (not eligible(q) and not educational) or len(q) > 500:
         return "Please remove private details or use /report · נא להסיר פרטים אישיים או להשתמש בפקודת הדוח"
-    enabled = db.get("context/settings", {}).get("enabled", True)
+    enabled = memory_enabled(db)
     if (answer := web.research(db, event, q)) is not None:
         return answer
     turns = recent(db) if enabled else []

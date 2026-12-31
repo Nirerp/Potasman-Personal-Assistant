@@ -1,5 +1,6 @@
 """Authenticated history projections. Only POST bodies accept user searches."""
 
+import secrets
 import time
 from datetime import date, datetime, timedelta
 from typing import Callable, Literal
@@ -161,7 +162,6 @@ def router(store: Callable[[], Store]) -> APIRouter:
 
     @api.post("/members")
     def change_member(change: MembershipAction):
-        import secrets
 
         from .api import submit
 
@@ -170,9 +170,7 @@ def router(store: Callable[[], Store]) -> APIRouter:
         db = identity.member(root, change.member, pending=True)
         if not db or db.context.epoch != change.epoch:
             raise HTTPException(409)
-        command = f"/nx {change.action} {change.member}"
-        if change.action in ("approve", "reject", "suspend", "reactivate", "remove"):
-            command += f" {change.epoch}"
+        command = f"/nx {change.action} {change.member} {change.epoch}"
         submit(dict(type="control", id=secrets.token_hex(16), command=command), root)
         return {"queued": True}
 

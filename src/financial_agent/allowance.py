@@ -3,6 +3,9 @@
 from .identity import OWNER, current
 from .store import Store
 
+CALL_LIMIT = 400
+USD_LIMIT = 3.95
+QUERY_LIMIT = 300
 ESTIMATE = 0.01
 # Hold three queries per public attempt until metadata arrives. An estimate,
 # not a provider-side maximum. Assume paid queries if free usage is unknown.
@@ -10,6 +13,27 @@ QUERY_PRICE = 0.014
 QUERY_HOLD = 3
 PUBLIC_HOLD = round(ESTIMATE + QUERY_PRICE * QUERY_HOLD, 8)
 FIELDS = ("calls", "search", "usd", "queries", "unknown_query_count")
+
+
+def search_usage(usage: dict) -> int:
+    return max(
+        usage.get("search", 0),
+        usage.get("queries", 0)
+        + usage.get("unknown_query_count", 0) * QUERY_HOLD
+        + usage.get("inflight_queries", 0),
+    )
+
+
+def available(usage: dict, research: bool, *, public: bool = False) -> bool:
+    hold = PUBLIC_HOLD if public else ESTIMATE
+    return (
+        usage.get("calls", 0) < CALL_LIMIT
+        and round(usage.get("usd", 0) + hold, 8) <= USD_LIMIT
+        and (
+            not research
+            or search_usage(usage) + (QUERY_HOLD if public else 1) <= QUERY_LIMIT
+        )
+    )
 
 
 def reserve(
@@ -22,25 +46,12 @@ def reserve(
     def debit(total):
         for field in FIELDS:
             total.setdefault(field, 0)
-        if (
-            total["calls"] >= 400
-            or round(total["usd"] + hold, 8) > 3.95
-            or (
-                research
-                and max(
-                    total["search"],
-                    total["queries"]
-                    + total["unknown_query_count"] * QUERY_HOLD
-                    + total.get("inflight_queries", 0),
-                )
-                + (QUERY_HOLD if public else 1)
-                > 300
-            )
-        ):
+        if not available(total, research, public=public):
             return None
         counters = total.setdefault("members", {OWNER: {k: total[k] for k in FIELDS}})
         personal = counters.setdefault(db.owner, dict.fromkeys(FIELDS, 0))
         previous = {k: total[k] for k in FIELDS}
+        previous["inflight_queries"] = total.get("inflight_queries", 0)
         for stats in (total, personal):
             stats["calls"] += 1
             stats["search"] += int(research)

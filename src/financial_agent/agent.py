@@ -1,11 +1,13 @@
 import os
 import re
 from datetime import date, timedelta
+from statistics import median
 
 import httpx
 
 from . import archive, history, identity, observe
 from .intelligence import ask, interpret, suggest
+from .language import is_hebrew
 from .ledger import CATS, active, category, ingest, money, summary
 from .reports import describe, render
 from .store import key, now
@@ -19,11 +21,7 @@ def deliver(
         return
     # Telegram uses the first strong character to choose paragraph direction.
     text = "\n".join(
-        (
-            "\u200f"
-            if re.search("[א-ת]", line) and not line.startswith(("/", "\u200f"))
-            else ""
-        )
+        ("\u200f" if is_hebrew(line) and not line.startswith(("/", "\u200f")) else "")
         + line
         for line in text.split("\n")
     )
@@ -116,12 +114,10 @@ def report(db, event):
     if dates:
         start = date.fromisoformat(dates[0])
         end = date.fromisoformat(dates[-1]) if len(dates) > 1 else today
-    for field in ("start", "end"):
-        if event.get(field):
-            if field == "start":
-                start = date.fromisoformat(event[field])
-            else:
-                end = date.fromisoformat(event[field])
+    if event.get("start"):
+        start = date.fromisoformat(event["start"])
+    if event.get("end"):
+        end = date.fromisoformat(event["end"])
     if end < start:
         raise ValueError
     from . import runtime
@@ -146,7 +142,7 @@ def report(db, event):
     image, data = render(s)
     db.file("reports/" + rid + ".png", image)
     doc = archive.save(db, rid, s["start"] + " – " + s["end"], data, s["start"][:7])
-    english = bool(q) and not re.search("[א-ת]", q)
+    english = bool(q) and not is_hebrew(q)
     text = describe(s, english)
     if not english and s["count"]:
         note = ask(db, "insights", str(s["amounts"])).get("summary")
@@ -178,11 +174,7 @@ def clarify(db, r):
     code = r["id"][:10]
     db.put("questions/" + code, {"id": r["id"], "open": True})
     hint = CATS.get(r.get("suggestion"), "")
-    amount = (
-        money(r["amount"])
-        if r["currency"] == "ILS"
-        else f"{r['amount'] / 100} {r['currency']}"
-    )
+    amount = money(r["amount"], r["currency"])
     deliver(
         db,
         "ask-" + code,
@@ -482,7 +474,6 @@ def statement_result(db, e, n):
 
 
 def monitor(db, r):
-    from statistics import median
 
     if (
         r["state"] in ("duplicate", "review")

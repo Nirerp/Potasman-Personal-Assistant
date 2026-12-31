@@ -96,3 +96,39 @@ def test_billing_windows(tmp_path):
     ) == timedelta(days=6)
     assert spending.resolve(db, "my spending this week")["end"] == str(today)
     assert spending.resolve(db, "my expenses last quarter")["clarify"]
+
+
+def test_signed_totals_without_dataframe(tmp_path, monkeypatch):
+    import sys
+
+    from financial_agent import ledger
+
+    db = Store(tmp_path)
+    day = now().date()
+    assert ledger.summary(db, day, day)["amounts"] == {}
+    for i, (cat, n) in enumerate(
+        [("fuel", 10), ("food", 50), ("fuel", -30), ("other", 5), ("other", -5)]
+    ):
+        db.put(
+            f"transactions/{i}",
+            dict(
+                id=str(i),
+                state="confirmed",
+                date=str(day),
+                billing=str(day),
+                category=cat,
+                name=cat,
+                merchant=cat,
+                currency="ILS",
+                amount=n,
+                source="test",
+            ),
+        )
+    monkeypatch.setitem(sys.modules, "polars", None)
+    result = ledger.summary(db, day, day)
+    assert list(result["amounts"].items()) == [
+        ("food", 50),
+        ("other", 0),
+        ("fuel", -20),
+    ]
+    assert result["total"] == 30

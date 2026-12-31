@@ -59,7 +59,9 @@ def read_result(state: State) -> dict:
         if p.action == "open":
             return {
                 "result": AgentResult(
-                    status="answer", action="open", text=w.describe(item)[:12000]
+                    status="answer",
+                    action="open",
+                    text=w.google_details.open_item(item, he),
                 )
             }
     if p.action == "recent_mail":

@@ -16,9 +16,9 @@ def budget(usage):
     return int(
         100
         * max(
-            usage["calls"] / 400,
-            usage["usd"] / 3.95,
-            max(usage["search"], usage.get("queries", 0)) / 300,
+            usage["calls"] / allowance.CALL_LIMIT,
+            usage["usd"] / allowance.USD_LIMIT,
+            allowance.search_usage(usage) / allowance.QUERY_LIMIT,
         )
     )
 

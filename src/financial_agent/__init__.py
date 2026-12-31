@@ -1,5 +1,7 @@
+import os
+
+
 def main():
-    import os
 
     import uvicorn
 

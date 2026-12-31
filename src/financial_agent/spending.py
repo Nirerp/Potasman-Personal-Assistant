@@ -5,21 +5,20 @@ import time
 from datetime import timedelta
 
 from . import runtime
+from .identity import memory_enabled
+from .language import is_hebrew
 from .ledger import CATS, category, money
 from .store import Store, now
 
 
 def remember(db: Store, kind: str, **fields) -> None:
-    if db.get("context/settings", {}).get("enabled", True):
+    if memory_enabled(db):
         db.put("context/last", dict(kind=kind, expires=time.time() + 86400, **fields))
 
 
 def last(db: Store) -> dict:
     data = db.get("context/last", {})
-    if (
-        db.get("context/settings", {}).get("enabled", True)
-        and data.get("expires", 0) > time.time()
-    ):
+    if memory_enabled(db) and data.get("expires", 0) > time.time():
         return data
     return {}
 
@@ -95,7 +94,7 @@ def respond(db: Store, e: dict, fields: dict) -> None:
     from .artifacts import ArtifactRequest, plot
 
     q = e["question"].lower()
-    he = bool(re.search("[א-ת]", q))
+    he = is_hebrew(q)
     if fields.get("clarify"):
         deliver(
             db,

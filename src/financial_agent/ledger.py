@@ -60,7 +60,9 @@ def previous(d):
     return p.replace(day=min(d.day, p.day))
 
 
-def money(n):
+def money(n: int, currency: str = "ILS") -> str:
+    if currency != "ILS":
+        return f"{n / 100:.2f} {currency}"
     return f"₪{n / 100:,.2f}"
 
 
@@ -153,6 +155,19 @@ def payment_plans(rows: list[dict]):
         yield items, ambiguous
 
 
+def purchases(rows: list[dict]) -> tuple[list[dict], int]:
+    """Project a single verified original per unambiguous plan."""
+    output = [dict(row, billing=row["date"]) for row in rows if not row.get("plan")]
+    omitted = 0
+    for items, ambiguous in payment_plans(rows):
+        amounts = {r["original"] for r in items if r.get("original", 0) > 0}
+        if ambiguous or len(amounts) != 1:
+            omitted += 1
+            continue
+        output.append(dict(items[0], billing=items[0]["date"], amount=amounts.pop()))
+    return output, omitted
+
+
 def summary(
     db,
     start,
@@ -165,8 +180,6 @@ def summary(
     variance=False,
     exclude_plans=False,
 ):
-    import polars as pl
-
     rows = active(db)
 
     if merchant_filter:
@@ -175,8 +188,6 @@ def summary(
         rows = [r for r in rows if not r.get("plan")]
     omitted = 0
     if purchase_basis:
-        from .agents.finance.reads import purchases
-
         rows, omitted = purchases(
             [r for r in rows if r["state"] != "review" and r["currency"] == "ILS"]
         )
@@ -198,17 +209,10 @@ def summary(
         rows=len(period),
         unknown_rows=sum(r["category"] == "unknown" for r in period),
     )
-    amounts = {}
-    if period:
-        frame = pl.DataFrame(
-            [{"category": r["category"], "amount": r["amount"]} for r in period]
-        )
-        amounts = dict(
-            frame.group_by("category")
-            .agg(pl.col("amount").sum())
-            .sort("amount", descending=True)
-            .iter_rows()
-        )
+    by_category = Counter()
+    for row in period:
+        by_category[row["category"]] += row["amount"]
+    amounts = dict(by_category.most_common())
     total = sum(amounts.values())
     from . import history as recorder
 

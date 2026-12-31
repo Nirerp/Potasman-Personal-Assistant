@@ -102,7 +102,7 @@ def test_combined_filter_and_safe_topic_switch(book):
 
 
 def test_unequal_installments():
-    from financial_agent.agents.finance.reads import purchases
+    from financial_agent.ledger import purchases
 
     common = dict(
         date="2026-11-01",
@@ -220,7 +220,7 @@ def test_routing_and_tool(book, question, monkeypatch):
 def test_mixed_legacy_installments(book):
     from datetime import date
 
-    from financial_agent.agents.finance.reads import purchases
+    from financial_agent.ledger import purchases
 
     db, ask = book
     rows = []
@@ -243,3 +243,11 @@ def test_mixed_legacy_installments(book):
     )
     assert ask("show my installments").count("Market") == 1
     assert purchases(rows + [dict(rows[0], plan="ambiguous")]) == ([], 1)
+
+
+def test_electrical_goods_are_not_utility_bills():
+    from financial_agent.categories import classify
+
+    assert classify("חשמל") == "utilities"
+    for merchant in ("מחסני חשמל", "מוצרי חשמל"):
+        assert classify(merchant) == "electronics"

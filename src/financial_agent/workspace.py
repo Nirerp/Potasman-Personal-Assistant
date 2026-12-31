@@ -12,9 +12,10 @@ from zoneinfo import ZoneInfo
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from . import google_details, identity, intelligence, observe, runtime
 from . import google_link as g
-from . import identity, intelligence, observe, runtime
 from .google_chat import button, menu, say
+from .language import is_hebrew
 from .store import Store, key, now
 
 MAIL = {
@@ -174,7 +175,7 @@ def recent_count(request: str) -> int:
 def summary_hebrew(request: str) -> bool:
     if re.search(r"\bin (?:english|hebrew)\b|באנגלית|בעברית", request, re.I):
         return bool(re.search(r"\bin hebrew\b|בעברית", request, re.I))
-    return bool(re.search("[א-ת]", request))
+    return is_hebrew(request)
 
 
 def private_summary(
@@ -400,7 +401,7 @@ def interpret(db: Store, q: str, ctx: dict, ai: bool, *, role="google-action") -
     return Plan(action="help")
 
 
-def describe(item: dict) -> str:
+def summary_payload(item: dict) -> str:
     return json.dumps(
         {
             k: v
@@ -557,7 +558,7 @@ def list_text(db: Store, v: str, plan: Plan, args: dict, he: bool = False) -> st
         "search_threads": "thread",
     }.get(plan.action)
     if not kind:
-        return json.dumps(result, ensure_ascii=False)[:3200]
+        return google_details.list_result(plan.action, result, he)
     items = []
     lines = []
     rows = result.get(kind + "s", [])
@@ -693,7 +694,7 @@ def dispatch(db: Store, q: str, callback: bool, meta: dict) -> None:
     cm = cal.mode(db) if "calendar" in row["services"] else "legacy"
     meta.update(rollout=rollout, agent="shared")
     request = q.removeprefix("/google ")
-    he = bool(re.search("[א-ת]", request))
+    he = is_hebrew(request)
     try:
         role = agent.planner(request, ctx, rollout)
         # An earlier agenda must not override a pending mail edit.
@@ -865,7 +866,7 @@ def dispatch(db: Store, q: str, callback: bool, meta: dict) -> None:
         if not item:
             return say(db, ASK)
         if name == "open":
-            return say(db, describe(item)[:12000])
+            return say(db, google_details.open_item(item, he))
     ref = ctx.get("selected", {})
     if (
         name in ("from_mail", "draft_reply")
@@ -904,7 +905,7 @@ def dispatch(db: Store, q: str, callback: bool, meta: dict) -> None:
     if name == "summarize" and ref and row.get("ai"):
         item = fetch(db, version, ref)
         content = (
-            describe(item)
+            summary_payload(item)
             if ref["kind"] == "event"
             else item.get("plaintextBody") or ""
         )
@@ -989,11 +990,15 @@ def preview(
             ("אישור", "עריכה", "ביטול") if he else ("Confirm", "Edit", "Cancel")
         )
     else:
-        preview = (
-            f"{account} · {name}\n"
-            + (describe(old) + "\n" if old else "")
-            + json.dumps(args, ensure_ascii=False, indent=1)
-            + "\nConfirm within 5 minutes · אישור תוך חמש דקות"
+        try:
+            preview = google_details.calendar_preview(name, account, args, old, he)
+        except ValueError:
+            return say(
+                db,
+                "Cannot preview safely. Use Calendar directly. · לא ניתן להציג בבטחה, יש להשתמש ביומן",
+            )
+        confirm, edit, cancel = (
+            ("אישור", "עריכה", "ביטול") if he else ("Confirm", "Edit", "Cancel")
         )
     if len(preview) > 6400:
         return say(

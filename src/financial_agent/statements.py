@@ -10,6 +10,9 @@ from . import observe
 from .ledger import active, ingest, norm
 from .store import key
 
+DEFAULT_ALIAS = "personal-mastercard"
+PROVIDERS = {"ישראכרט": "isracard", "לאומי": "leumi"}
+
 
 class StatementError(ValueError):
     """Only safe, non-sensitive messages intended for the user."""

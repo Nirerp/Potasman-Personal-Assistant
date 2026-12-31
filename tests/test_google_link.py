@@ -70,7 +70,7 @@ def pair(root, db, monkeypatch, service="gmail"):
     app = FastAPI()
     app.include_router(g.router(lambda: root))
     c = TestClient(app, base_url="https://testserver", follow_redirects=False)
-    url = g.start(db, service)
+    url = g.choices(db, [service], bot="")[service]
     res = c.get(url)
     assert res.status_code == 307 and c.get(url).status_code == 400
     query = parse_qs(urlparse(res.headers["location"]).query)
@@ -141,14 +141,34 @@ def test_private(connected, monkeypatch):
     assert not root.all("history")
 
 
+def test_consent_tokens_are_not_text_commands(connected, monkeypatch):
+    from financial_agent import workspace
+
+    root, _, out = connected
+    assert g.confirm(root, pair(root, root, monkeypatch))
+    root.update_atomic(g.PATH, lambda row: row.update(ai=True))
+    chat.command(root, "/disconnect")
+    check = root.get("google/check")
+    received = []
+    monkeypatch.setattr(workspace, "respond", lambda db, q, cb: received.append(q))
+    for text in ("off", "AI help", "ai עזרה", "info", "unlink " + check["nonce"]):
+        chat.command(root, text)
+        assert received[-1:] == [text]
+        assert g.link(root)["ai"]
+        assert root.get("google/check") == check
+    chat.command(root, "/google off")
+    assert not root.get("google/mode") and g.link(root)["ai"]
+
+
 def test_disconnect(connected, monkeypatch):
     root, a, out = connected
     assert g.confirm(root, pair(root, root, monkeypatch))
     chat.command(root, "/connections")
-    chat.command(root, "info")
-    chat.command(root, "/nx g_ai " + root.get("google/check")["nonce"])
+    chat.command(root, "/nx g_info", True)
+    allow = out[-1]["reply_markup"]["inline_keyboard"][0][0]["callback_data"]
+    chat.command(root, allow, True)
     assert g.link(root)["ai"]
-    chat.command(root, "off")
+    chat.command(root, "/nx g_off", True)
     assert not g.link(root)["ai"]
     chat.command(root, "/disconnect")
     monkeypatch.setattr(
@@ -159,7 +179,7 @@ def test_disconnect(connected, monkeypatch):
         ),
     )
     with pytest.raises(g.httpx.HTTPStatusError):
-        chat.command(root, "/nx g_unlink " + root.get("google/check")["nonce"])
+        chat.command(root, "/nx g_unlink " + root.get("google/check")["nonce"], True)
     assert not g.link(root) and root.keys("revocations")
     monkeypatch.setattr(
         g.httpx,
@@ -194,7 +214,12 @@ def test_mcp_approval_replay_and_stale_target(connected, monkeypatch):
             "get_thread": {"messages": [item]},
             "get_message": item,
             "list_events": {"events": [{"id": "evt", "summary": "Lunch"}]},
-            "get_event": {"id": "evt", "summary": "Lunch"},
+            "get_event": {
+                "id": "evt",
+                "summary": "Lunch",
+                "start": {"dateTime": "2026-12-20T12:00:00+02:00"},
+                "end": {"dateTime": "2026-12-20T13:00:00+02:00"},
+            },
         }.get(name, {})
 
     monkeypatch.setattr(w, "remote", remote)
@@ -948,3 +973,85 @@ def test_failed_refresh_keeps_current_connection(connected, monkeypatch, replace
     with pytest.raises(PermissionError if replace else g.httpx.ReadTimeout):
         g.bearer(db, "gmail", version)
     assert g.link(db)["version"] == ("new" if replace else version)
+
+
+@pytest.mark.parametrize("he", [True, False])
+def test_google_details_show_content_without_raw_payloads(he):
+    from financial_agent import google_details as details
+
+    mail = dict(
+        subject="שלום",
+        sender="one@example.org",
+        toRecipients=["two@example.org"],
+        ccRecipients=["three@example.org"],
+        bccRecipients=["four@example.org"],
+        attachments=[dict(filename="demo.txt", id="SECRET")],
+        plaintextBody="Full body",
+        secret="SECRET",
+    )
+    text = details.open_item(mail, he)
+    assert ("עותק מוסתר" if he else "Bcc") in text
+    for value in ("שלום", "one@", "two@", "three@", "four@", "demo.txt", "Full body"):
+        assert value in text
+    assert "SECRET" not in text and "{" not in text
+    assert "Work" in details.list_result(
+        "list_labels", {"labels": [{"name": "Work", "id": "SECRET"}]}, he
+    )
+    event = dict(
+        start=dict(dateTime="2027-01-03T11:00:00+02:00"),
+        end=dict(dateTime="2027-01-03T12:00:00+02:00"),
+    )
+    slots = details.list_result("suggest_time", {"timeSlots": [event]}, he)
+    assert "11:00" in slots and "12:00" in slots
+    for bad in (dict(start=event["end"], end=event["start"]), dict(start="x", end="y")):
+        assert "11:00" not in details.list_result(
+            "suggest_time", {"timeSlots": [event, bad]}, he
+        )
+    with pytest.raises(ValueError):
+        details.calendar_preview(
+            "delete_event",
+            "owner@example.org",
+            {"notificationLevel": "ALL"},
+            {"summary": "Missing time"},
+            he,
+        )
+    args = dict(
+        eventId="SECRET",
+        summary="Planning",
+        startTime="2027-01-03T13:00:00",
+        endTime="2027-01-03T14:00:00",
+        timeZone="Asia/Jerusalem",
+        description="One\nTwo",
+        location="Haifa",
+        addedAttendeeEmails=["new@example.org"],
+        notificationLevel="ALL",
+    )
+    event.update(summary="Before", attendees=[dict(email="old@example.org")])
+    text = details.calendar_preview(
+        "update_event", "owner@example.org", args, event, he
+    )
+    for part in [
+        "Before",
+        "Planning",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "Asia/Jerusalem",
+        "Haifa",
+        "│ One\n│ Two",
+        "old@",
+        "new@",
+        "owner@",
+    ]:
+        assert part in text
+    assert "SECRET" not in text and "{" not in text
+    for bad in (
+        dict(hidden=True),
+        dict(summary="Fake\nGuest"),
+        dict(description="x" * 7000),
+    ):
+        with pytest.raises(ValueError):
+            details.calendar_preview(
+                "update_event", "owner@example.org", args | bad, event, he
+            )

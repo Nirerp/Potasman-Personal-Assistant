@@ -5,6 +5,7 @@ import time
 from decimal import Decimal
 
 from ... import archive, identity, ledger, observe, runtime
+from ...language import is_hebrew
 from ...store import Store, key
 from . import Query, execute, mode
 
@@ -91,7 +92,7 @@ def category(db, e, code, text):
     question = db.get("questions/" + code)
     if not question or not question.get("open") or not (row := selected(db, question)):
         return send(db, e, STALE)
-    he = bool(re.search("[א-ת]", text)) or identity.preferences(db)["language"] == "he"
+    he = is_hebrew(text) or identity.preferences(db)["language"] == "he"
     if re.fullmatch("later|אחר כך|skip|דלג", text):
         return send(
             db, e, "/pending · נשאר לסיווג" if he else "Saved for later · /pending"
@@ -111,11 +112,7 @@ def category(db, e, code, text):
         )
     label = ledger.CATS[cat] if he else cat
     merchant = row["merchant"]
-    amount = (
-        ledger.money(row["amount"])
-        if row["currency"] == "ILS"
-        else f"{row['amount'] / 100:.2f} {row['currency']}"
-    )
+    amount = ledger.money(row["amount"], row["currency"])
     updated = dict(row, category=cat)
     alias = re.search(
         r"(?:call it|name it|זה עסק בשם|שם העסק) ([a-zא-ת ]{2,50})(?:,|$)", text
@@ -309,7 +306,7 @@ def handle(db: Store, e: dict, q: str, original: str | None) -> bool:
         r"^/budget |^תקציב |\b(?:set|change|update|make|create)\b.*\bbudget\b|(?:קבע|עדכן|הגדר).*תקציב",
         q,
     ):
-        he = edit.get("he", bool(re.search("[א-ת]", q)))
+        he = edit.get("he", is_hebrew(q))
         q = re.sub(r"(?<!\w)ל[-־](?=₪?\d)", "", q)
         # Strip Hebrew articles only on complete known category labels.
         normalized = re.sub(
@@ -321,23 +318,15 @@ def handle(db: Store, e: dict, q: str, original: str | None) -> bool:
         )
         cat = edit.get("category") or ledger.category(normalized)
         numbers = re.findall(r"\d[\d,.]*", q)
-        if (
+        invalid = (
             cat == "unknown"
             or len(numbers) != 1
             or not re.fullmatch(
                 r"(?:\d{1,8}|\d{1,3}(?:,\d{3}){1,2})(?:\.\d{1,2})?", numbers[0]
             )
             or "-" in q
-        ):
-            send(
-                db,
-                e,
-                "איזו קטגוריה ומה הסכום החודשי בשקלים? למשל, תקציב דלק 400"
-                if he
-                else "Which category and monthly amount in ILS? For example, set a fuel budget of 400.",
-            )
-            return True
-        amount = int(Decimal(numbers[0].replace(",", "")) * 100)
+        )
+        amount = 0 if invalid else int(Decimal(numbers[0].replace(",", "")) * 100)
         if amount <= 0:
             send(
                 db,

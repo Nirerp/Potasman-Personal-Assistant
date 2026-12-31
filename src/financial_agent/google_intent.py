@@ -3,15 +3,11 @@
 import re
 from dataclasses import dataclass
 
-from .google_link import SCOPES
-
 
 @dataclass(frozen=True)
 class Service:
     label: str
     pattern: re.Pattern
-    scopes: frozenset[str]
-    actions: str
 
 
 SERVICES = {
@@ -21,8 +17,6 @@ SERVICES = {
             r"\b(?:g-?mail|e-?mails?|mail|inbox|mailbox|drafts?|unread)\b|מייל|אימייל|דוא[״\x22]?ל|דואר|טיוטה|ג[׳']?ימייל",
             re.I,
         ),
-        frozenset(SCOPES["gmail"]),
-        "Read, draft and send mail · קריאה, כתיבה ושליחה",
     ),
     "calendar": Service(
         "Google Calendar",
@@ -30,8 +24,6 @@ SERVICES = {
             r"\b(?:find (?:me )?(?:some )?time (?:for|to)|(?:accept|decline) [^?]{0,45}invitation|calendar|agenda|meetings?|appointments?|schedule)\b|\b(?:am i (?:free|available|busy)|how (?:busy|booked) am i|my availability|my next (?:call|event)|do i have (?:time|anything (?:on|scheduled)))\b|מתי יש לי .*פנוי|קבע(?:י)? (?:לי )?(?:אימון|תור|אירוע)|(?:אשר|דחה) את ההזמנה|אני פנוי|אני זמינ|אני זמין|אני עסוק|מה מחכה לי (?:מחר|היום)|יומן|פגיש|תור שלי|לוח שנ|לו[״\x22]?ז|קלנדר",
             re.I,
         ),
-        frozenset(SCOPES["calendar"]),
-        "Read and edit events · צפייה ועריכה של אירועים",
     ),
 }
 LINK = re.compile(

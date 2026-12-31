@@ -108,3 +108,22 @@ def test_degraded_and_recovered():
     s = dashboard.overview(rows, 24, end)
     assert s["success"] == 66.67 and sum(s["failures"]) == 1
     assert dashboard.events("incidents", rows)[0]["outcome"] == "degraded"
+
+
+def test_search_counts_completed_grounded_attempts(tmp_path):
+    from financial_agent.store import Store
+
+    skills = [
+        "research-search",
+        "research-compare",
+        "research-local",
+        "merchant-research",
+        "web-research",
+        "conversation",
+        "other",
+    ]
+    rows = [
+        dict(stage="model.call", skill=s, duration_ms=15, outcome="ok") for s in skills
+    ]
+    rows.extend([dict(rows[0], stage="model.usage"), dict(rows[0], outcome="started")])
+    assert dashboard.usage(rows, Store(tmp_path))["searches"] == 5

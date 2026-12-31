@@ -4,10 +4,11 @@ import re
 
 from ... import google_intent, observe
 from ... import workspace as w
+from ...language import is_hebrew
 from ...store import Store
 from .. import owner_mode
 from ..context import ContextBuilder
-from ..contracts import AgentRequest, AgentResult, ExecutionContext, Reference
+from ..contracts import AgentRequest, AgentResult, ExecutionContext
 from ..registry import GMAIL
 from ..supervisor import route
 from .context import Session, active
@@ -85,13 +86,11 @@ def run(
     he = (
         w.summary_hebrew(request)
         if p.action in {"recent_mail", "summarize"}
-        else bool(re.search("[א-ת]", request))
+        else is_hebrew(request)
     )
     task = AgentRequest(
         text=request,
         language="he" if he else "en",
-        selected=Reference(**scoped["selected"]) if scoped.get("selected") else None,
-        items=tuple(Reference(**r) for r in scoped.get("items", [])),
     )
     token = active.set(session)
     try:

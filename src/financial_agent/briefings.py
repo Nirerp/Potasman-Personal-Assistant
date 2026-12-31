@@ -31,11 +31,6 @@ def allowed(db: Store) -> bool:
     return not db.context and "calendar" in g.link(db).get("services", [])
 
 
-def permit(name: str) -> None:
-    if not runtime.authorize("briefing", runtime.ToolSpec(name, "private")):
-        raise PermissionError
-
-
 def controls(db: Store) -> list:
     if not allowed(db):
         return []
@@ -67,7 +62,7 @@ def settings(db: Store, q: str, t: datetime, he: bool, version: str | None) -> N
             if identity.current(db) and version == g.link(db).get("version"):
                 return reminders.say(db, text)
         return reminders.say(db, "Connection changed. Ask again. · החיבור השתנה")
-    permit("configure_briefing")
+    runtime.require("briefing", "configure_briefing")
     if re.search(r"\b(off|stop|disable|cancel)\b|ביטול|הפסק|כיבוי", q, re.I):
         db.delete(PATH)
         return reminders.say(db, "סיכום הבוקר כבוי" if he else "Morning briefing off.")
@@ -146,7 +141,7 @@ def configure(db: Store, rule: str, clock: str, t: datetime) -> None:
 
 
 def agenda(data: dict, he: bool) -> list[str]:
-    permit("calendar_conflicts")
+    runtime.require("briefing", "calendar_conflicts")
     lines = []
     timed = []
     events, partial = calendar_events(data)
@@ -185,7 +180,7 @@ def agenda(data: dict, he: bool) -> list[str]:
 
 
 def compose(db: Store, now: datetime, grant: dict, he: bool) -> str:
-    permit("morning_briefing")
+    runtime.require("briefing", "morning_briefing")
     day = now.date()
     lines = [("☀️ בוקר טוב" if he else "☀️ Good morning") + f" · {day:%d/%m/%Y}"]
     try:

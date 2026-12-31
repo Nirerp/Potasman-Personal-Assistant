@@ -4,21 +4,9 @@ import re
 from datetime import timedelta
 
 from ... import intelligence, ledger, runtime, spending
+from ...language import is_hebrew
 from ...store import Store, now
 from . import Query, execute, mode
-
-
-def purchases(rows: list[dict]) -> tuple[list[dict], int]:
-    """Project a single verified original per unambiguous plan."""
-    output = [dict(row, billing=row["date"]) for row in rows if not row.get("plan")]
-    omitted = 0
-    for items, ambiguous in ledger.payment_plans(rows):
-        amounts = {r["original"] for r in items if r.get("original", 0) > 0}
-        if ambiguous or len(amounts) != 1:
-            omitted += 1
-            continue
-        output.append(dict(items[0], billing=items[0]["date"], amount=amounts.pop()))
-    return output, omitted
 
 
 def installments(db: Store, he: bool) -> str:
@@ -66,51 +54,44 @@ def handle(db: Store, e: dict, q: str) -> bool:
 
     if mode(db) == "legacy":
         return False
-    he = bool(re.search("[א-ת]", q))
+    he = is_hebrew(q)
 
     def answer(text):
         deliver(db, e["id"], text, ephemeral=True)
         return True
 
-    def permit(action):
-        return (
-            execute(db, Query(action=action, language="he" if he else "en")) == "read"
-        )
-
     if re.search(
         r"my installments|installment plans|remaining commitments|תשלומים (?:נשארו|פתוחים|שלי)|יתרת תשלומים",
         q,
     ):
-        if permit("installments"):
-            return answer(
-                runtime.invoke(
-                    "finance-installments", runtime.ledger, installments, db, he
-                )
-            )
+        execute(db, Query(action="installments"))
+        return answer(
+            runtime.invoke("finance-installments", runtime.ledger, installments, db, he)
+        )
     if re.search(
         r"what subscriptions|my subscriptions|recurring payments|תשלומים קבועים|מנויים יש לי",
         q,
     ):
-        if permit("recurring"):
-            today = now().date()
-            data = runtime.invoke(
-                "financial-analysis",
-                runtime.ledger,
-                ledger.summary,
-                db,
-                today.replace(day=1),
-                today,
-                exclude_plans=True,
+        execute(db, Query(action="recurring"))
+        today = now().date()
+        data = runtime.invoke(
+            "financial-analysis",
+            runtime.ledger,
+            ledger.summary,
+            db,
+            today.replace(day=1),
+            today,
+            exclude_plans=True,
+        )
+        return answer(
+            (
+                "תשלומים חוזרים אפשריים החודש"
+                if he
+                else "Possible recurring payments this month"
             )
-            return answer(
-                (
-                    "תשלומים חוזרים אפשריים החודש"
-                    if he
-                    else "Possible recurring payments this month"
-                )
-                + "\n"
-                + ("\n".join(data["recurring"]) or "—")
-            )
+            + "\n"
+            + ("\n".join(data["recurring"]) or "—")
+        )
     ctx = spending.last(db)
     fields = spending.resolve(db, q)
     if (
@@ -209,9 +190,8 @@ def handle(db: Store, e: dict, q: str) -> bool:
         if fields.get("merchant_filter")
         else "summary"
     )
-    if permit(action):
-        if action == "comparison":
-            fields["compare_scope"] = True
-        spending.respond(db, e, fields)
-        return True
-    return False
+    execute(db, Query(action=action))
+    if action == "comparison":
+        fields["compare_scope"] = True
+    spending.respond(db, e, fields)
+    return True

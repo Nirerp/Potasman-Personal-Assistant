@@ -74,3 +74,24 @@ def test_monthly():
     assert sheets.analyse(table, "which month had highest sales?", False).rows == [
         ["2026-01", 12]
     ]
+
+
+@pytest.mark.parametrize(
+    "header,question,expected",
+    [
+        ("Corporate sales", "generate a chart of sales by region", 8),
+        ("Sales", "generate a chart of sales by region", 8),
+        ("Sales", "average sales by region", 4),
+        ("Sales", "ממוצע לפי region", 4),
+        ("interest_rate", "chart by region", 4),
+    ],
+)
+def test_grouping_words(header, question, expected):
+    result = sheets.analyse(
+        sheets.Sheet("Data", ["Region", header], [("A", "2"), ("A", "6"), ("B", "1")]),
+        question,
+        False,
+    )
+    assert ["A", expected] in result.rows
+    if header == "Corporate sales":
+        assert "sum 9" in result.body

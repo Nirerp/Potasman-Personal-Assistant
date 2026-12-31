@@ -4,6 +4,9 @@ import os
 import re
 from dataclasses import dataclass
 
+from . import allowance
+from .agents import research
+from .identity import memory_enabled
 from .runtime import SKILLS
 from .store import Store, now
 
@@ -107,11 +110,7 @@ def help_text(db: Store, q: str, lang: str) -> str:
             else "אפשר לנסח הודעה כאן. אין לי אפשרות לשלוח מייל או וואטסאפ."
         )
     usage = db.registry_root.get("usage/" + str(now().date())[:7], {})
-    ai = (
-        os.getenv("AI_ENABLED") == "1"
-        and usage.get("calls", 0) < 400
-        and usage.get("usd", 0) < 3.95
-    )
+    ai = os.getenv("AI_ENABLED") == "1" and allowance.available(usage, False)
     lines = []
     for name, c in CATALOG.items():
         if name not in SKILLS or (specific(q) and not re.search(c.topic, q)):
@@ -120,7 +119,9 @@ def help_text(db: Store, q: str, lang: str) -> str:
             not ai
             or (
                 name == "web-research"
-                and max(usage.get("search", 0), usage.get("queries", 0)) >= 300
+                and not allowance.available(
+                    usage, True, public=research.mode(db) != "legacy"
+                )
             )
         )
         prefix = (
@@ -128,9 +129,7 @@ def help_text(db: Store, q: str, lang: str) -> str:
             if unavailable
             else ""
         )
-        if name == "personal-memory" and not db.get("context/settings", {}).get(
-            "enabled", True
-        ):
+        if name == "personal-memory" and not memory_enabled(db):
             prefix = (
                 "Memory off · /memory on · " if en else "הזיכרון כבוי · /memory on · "
             )

@@ -7,6 +7,7 @@ from datetime import datetime
 from . import archive, household, identity, runtime
 from . import google_link as crypto
 from . import scheduling as s
+from .language import is_hebrew
 from .store import Store, key
 
 DRAFT = "context/reminder"
@@ -18,6 +19,8 @@ TRIGGER = re.compile(
 def private(db: Store, q: str, reply: dict) -> bool:
     from .briefings import REQUEST
 
+    if q.strip().lower() in ("forget everything", "שכח הכל"):
+        return False
     return bool(
         REQUEST.search(q)
         or (
@@ -131,11 +134,6 @@ def send(db: Store, rows: list, texts: dict) -> None:
     say(db, f"🔔 {title} ({len(rows)})\n" + "\n".join(lines) + "\n/reminders")
 
 
-def tool(name: str) -> None:
-    if not runtime.authorize("reminders", runtime.ToolSpec(name, "private")):
-        raise PermissionError
-
-
 def save(
     db: Store,
     ident: str,
@@ -192,7 +190,7 @@ def handle(db: Store, e: dict) -> None:
     data = crypto.unseal(db, "reminder:" + e["ref"], e["body"])
     q = data["q"].strip()
     t = datetime.fromtimestamp(data["stamp"], s.ZONE)
-    he = bool(re.search("[א-ת]", q)) or (
+    he = is_hebrew(q) or (
         q.startswith("/") and identity.preferences(db)["language"] == "he"
     )
     from . import briefings
@@ -246,7 +244,7 @@ def handle(db: Store, e: dict) -> None:
                 return
             if action == "done":
                 return say(db, "✅")
-            tool("snooze_reminder")
+            runtime.require("reminders", "snooze_reminder")
             return save(
                 db,
                 key(ident, token)[:16],
@@ -265,11 +263,11 @@ def handle(db: Store, e: dict) -> None:
             return say(db, "Expired · פג תוקף")
         he = old["he"]
         if action == "skip" and old.get("rule"):
-            tool("update_reminder")
+            runtime.require("reminders", "update_reminder")
             s.advance(db, old, t.timestamp())
             return say(db, label(db.get(path)))
         if action in ("cancel", "done"):
-            tool("cancel_reminder")
+            runtime.require("reminders", "cancel_reminder")
             db.update_atomic(
                 path,
                 lambda r: (
@@ -287,7 +285,7 @@ def handle(db: Store, e: dict) -> None:
                 if he
                 else "When should I remind you? Include new text to replace it.",
             )
-        tool("snooze_reminder")
+        runtime.require("reminders", "snooze_reminder")
         return save(
             db,
             ident,
@@ -317,7 +315,7 @@ def handle(db: Store, e: dict) -> None:
     if q == "/reminders" or re.search(
         r"my reminders|list reminders|התזכורות שלי", q, re.I
     ):
-        tool("list_reminders")
+        runtime.require("reminders", "list_reminders")
         rows = sorted(
             [
                 r
@@ -387,6 +385,6 @@ def handle(db: Store, e: dict) -> None:
             if he
             else "What and when? Try ‘remind me to call tomorrow at 09:00’.",
         )
-    tool("update_reminder" if old else "create_reminder")
+    runtime.require("reminders", "update_reminder" if old else "create_reminder")
     db.delete(DRAFT)
     save(db, ident, version, text, due, he, old, rule, clock)

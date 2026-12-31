@@ -145,7 +145,7 @@ def test_recent_private_answer(chat):
         currency="ILS",
     )
     db.put("transactions/" + ident, row)
-    merchants.remember(db, row, dict(status="no_match"))
+    merchants.remember(db, row)
     text, buttons = send("it was for fuel")
     assert "Shop" in text and buttons
     assert db.get("transactions/" + ident)["category"] == "unknown"

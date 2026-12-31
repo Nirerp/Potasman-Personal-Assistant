@@ -6,6 +6,8 @@ import re
 import time
 
 from . import intelligence, observe
+from .identity import memory_enabled
+from .language import is_hebrew
 from .store import Store, now
 
 CURRENT = r"(?i)^(?:/search |search |google |חפש )|\b(upcoming|latest|today|tomorrow|current(?:ly)?|tonight|weather|coming up|this week|this weekend|next week|shows|kids show|children.s show|plays|tickets|performances|concerts|news|right now)\b|מופיע|הופעות|מופעי|מופעים|מופע לילדים|הצגות|הצג[הת] ילדים|הצגה לילדים|אירועים|פעילויות לילדים|כרטיסים ל|מזג אוויר|השבוע|היום|מחר|חדשות|כרגע|עדכני|בסוף השבוע"
@@ -81,7 +83,7 @@ def legacy(db: Store, event: dict, q: str, force: bool = False) -> str | None:
     from . import spending
     from .dialogue import eligible
 
-    enabled = db.get("context/settings", {}).get("enabled", True)
+    enabled = memory_enabled(db)
     topic = db.get("context/topic", {}) if enabled else {}
     if (
         spending.last(db).get("kind") == "web"
@@ -105,7 +107,7 @@ def legacy(db: Store, event: dict, q: str, force: bool = False) -> str | None:
     ):
         return "Please use a public topic only · נושא ציבורי בלבד"
     prompt = f"Asia/Jerusalem {now().date()} | {q}"
-    hebrew = bool(re.search("[א-ת]", q))
+    hebrew = is_hebrew(q)
     for attempt in (1, 2):
         result = intelligence.ask(
             db, "web-research", prompt, **({"retry": True} if attempt == 2 else {})

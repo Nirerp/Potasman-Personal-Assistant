@@ -8,6 +8,7 @@ import httpx
 
 from . import archive, membership
 from . import identity as ids
+from .identity import memory_enabled
 from .store import Store, key
 
 COMMANDS = {
@@ -21,8 +22,13 @@ COMMANDS = {
     "/revoke_invite",
     "/privacy",
     "/nx",
+    "/settings",
+    "/profile",
+    "/providers",
+    "/new",
+    "/name",
+    "/reports",
 }
-COMMANDS.update({"/settings", "/profile", "/providers", "/new", "/name", "/reports"})
 SHORTCUTS = {
     "/nx documents": "/documents",
     "/nx report": "/report",
@@ -452,7 +458,7 @@ def settings(db: Store, action: str, event_id: str) -> None:
     def flag(value):
         return "✓ " if value else "○ "
 
-    memory = db.get("context/settings", {}).get("enabled", True)
+    memory = memory_enabled(db)
     hint = (
         "לשינוי השם שלחו ‎/name ושם פרטי"
         if he

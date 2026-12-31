@@ -7,6 +7,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
 from . import observe
+from .language import is_hebrew
 from .ledger import CATS, money
 
 INK = "#102F3A"
@@ -44,7 +45,7 @@ def chart(s):
     def label(x, y, value, size, color=INK, bold=False, align="r", width=960):
         value = re.sub(r"[\x00-\x1f\u202a-\u202e\u2066-\u2069]", " ", str(value))
         face = font(size, bold)
-        direction = "rtl" if re.search("[א-ת]", value) else "ltr"
+        direction = "rtl" if is_hebrew(value) else "ltr"
         if draw.textlength(value, font=face, direction=direction) > width:
             while (
                 value

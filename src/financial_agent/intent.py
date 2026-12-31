@@ -6,6 +6,7 @@ from enum import StrEnum
 from typing import Literal
 
 from . import intelligence, observe, runtime
+from .language import is_hebrew
 from .store import Store
 
 
@@ -41,7 +42,6 @@ class IntentResult:
     intent: Intent
     language: Literal["en", "he"]
     output: Literal["text", "chart", "pdf"] = "text"
-    missing: str = ""
     target: FileReference | None = None
 
 
@@ -59,7 +59,7 @@ def classify(
     from . import dialogue, web
 
     q = q.strip().lower().replace("’", "'")
-    lang = "he" if re.search("[א-ת]", q) else "en"
+    lang = "he" if is_hebrew(q) else "en"
     output = (
         "pdf"
         if re.search(r"\bpdf\b|מסמך", q)
@@ -68,7 +68,7 @@ def classify(
         else "text"
     )
 
-    def result(i: Intent, missing: str = "") -> IntentResult:
+    def result(i: Intent) -> IntentResult:
         observe.emit(
             "intent.resolve",
             "fallback" if i == Intent.CLARIFY else "ok",
@@ -80,7 +80,7 @@ def classify(
         history.note(
             "route", output={"intent": i.value, "language": lang, "format": output}
         )
-        return IntentResult(i, lang, output, missing, context.file)
+        return IntentResult(i, lang, output, context.file)
 
     if (
         "\n" not in q
@@ -103,19 +103,13 @@ def classify(
         ):
             return result(Intent.ANALYZE if context.file else Intent.CLARIFY)
         if not q or re.search(NEGATE, q):
-            return result(Intent.CLARIFY, "action")
+            return result(Intent.CLARIFY)
         if output == "pdf" and re.search(r"as (?:a )?pdf|בתור מסמך|כמסמך|כקובץ", q):
             return result(Intent.ANALYZE if context.file else Intent.CLARIFY)
         if re.search(SAVE, q):
-            return result(
-                Intent.IMPORT if context.file else Intent.CLARIFY,
-                "" if context.file else "file",
-            )
+            return result(Intent.IMPORT if context.file else Intent.CLARIFY)
         if re.search(ANALYZE + "|" + QUERY, q):
-            return result(
-                Intent.ANALYZE if context.file else Intent.CLARIFY,
-                "" if context.file else "file",
-            )
+            return result(Intent.ANALYZE if context.file else Intent.CLARIFY)
         if (
             len(q) < 180
             and dialogue.eligible(q)
@@ -130,7 +124,7 @@ def classify(
                 and context.file
             ):
                 return result(Intent(choice["intent"]))
-        return result(Intent.CLARIFY, "action")
+        return result(Intent.CLARIFY)
     if runtime.finance(q):
         return result(Intent.FINANCE)
     if output != "text":

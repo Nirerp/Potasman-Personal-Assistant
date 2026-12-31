@@ -428,3 +428,18 @@ def test_calendar_rollback_trace_does_not_inherit_gmail_mode(pilot, monkeypatch)
     w.respond(db, "calendar tomorrow")
     route = next(row for row in entries if row["stage"] == "supervisor.route")
     assert route["agent"] == "shared" and route["rollout"] == "legacy"
+
+
+def test_invalid_calendar_selection_is_not_partial_availability(pilot, monkeypatch):
+    from financial_agent import identity
+
+    db, out = pilot
+
+    def invalid(*args, **kwargs):
+        raise ValueError("invalid selection")
+
+    monkeypatch.setattr(agent.graph(), "invoke", invalid)
+    agent.run(
+        db, g.link(db), {}, w.Plan(action="open", index=1), identity.session(db), False
+    )
+    assert out[-1][0] == w.ASK

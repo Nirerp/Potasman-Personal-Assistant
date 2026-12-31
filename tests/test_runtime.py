@@ -20,4 +20,13 @@ def test_permissions():
     assert r.finance("כמה הוצאתי?")
     assert r.finance("my expenses")
     assert not r.finance("hello")
-    assert all(s.instructions() for s in r.SKILLS.values())
+
+
+def test_only_model_skills_and_grounding_have_prompts():
+    for name, skill in r.SKILLS.items():
+        if r.model in skill.tools or name == "research-verify":
+            assert skill.instructions()
+        else:
+            with pytest.raises(ValueError):
+                skill.instructions()
+    assert r.SKILLS["google-calendar"].tools == (r.workspace,)

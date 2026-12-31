@@ -90,3 +90,11 @@ def test_pasted_text_pdf_skips_graph_and_model(tmp_path, monkeypatch, question):
     assert runtime.current.get() is before
     agent.run(db, event)
     assert len(db.all("documents")) == 1
+
+
+@pytest.mark.parametrize("term", ["pieces", "copies", "pieces sold"])
+def test_pie_requires_a_word(term):
+    rows = [["A", 1], ["B", 2]]
+    assert chart_type(term, rows) == "bar"
+    for word in ("pie chart", "donut", "עוגה"):
+        assert chart_type(word, rows) == "donut"
